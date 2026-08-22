@@ -2,7 +2,7 @@
 
 All notable changes to this package are documented here.
 
-## 0.1.0-preview.1 - Unreleased
+## 0.1.0-preview.1 - 2026-08-22
 
 ### Added
 

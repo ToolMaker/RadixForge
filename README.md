@@ -357,7 +357,9 @@ The release gate includes:
 - local package inspection and clean-consumer smoke testing.
 
 The package, assembly, solution, projects, namespace, tests, and benchmark
-identity are now consistently named RadixForge. Source and CI are hosted in
-the public [ToolMaker/RadixForge](https://github.com/ToolMaker/RadixForge)
-repository. Publication still requires a license decision and the NuGet.org
-release steps in [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md).
+identity are now consistently named RadixForge. RadixForge is available under
+the [MIT License](LICENSE). Source and CI are hosted in the public
+[ToolMaker/RadixForge](https://github.com/ToolMaker/RadixForge) repository.
+Every push is validated, while NuGet.org publication is intentionally limited
+to a published versioned GitHub Release. See
+[RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md).

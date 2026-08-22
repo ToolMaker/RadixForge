@@ -36,14 +36,14 @@ Updated: 2026-08-22
 
 The remaining owner decision is intentionally not guessed:
 
-- [ ] Choose the license.
+- [x] Choose the MIT license.
 - [x] Supply the public repository URL and project URL.
 - [x] Create the public GitHub repository.
 
 Release preparation:
 
 - [x] Add repository metadata.
-- [ ] Add license and package license metadata.
+- [x] Add license and package license metadata.
 - [x] Add GitHub CI for build, tests, pack, validation, and a clean-consumer
   smoke test.
 - [ ] Publish the first preview and verify the uploaded package.

@@ -20,7 +20,7 @@
 - [x] Inspect the final `.nupkg` and `.snupkg` contents.
 - [x] Inspect the renamed RadixForge `.nupkg` and `.snupkg`, including the
   packaged README, documentation set, .NET 10 assembly, XML docs, and symbols.
-- [ ] Re-inspect those packages after the final repository and license metadata
+- [x] Re-inspect those packages after the final repository and license metadata
   are applied.
 - [x] Install the locally built RadixForge package into a clean .NET 10
   console app and run string, integer, prefix, visitor, ignore-case, removal,
@@ -32,17 +32,17 @@
 ## Owner decisions required before publishing
 
 - [x] Create or choose the public GitHub repository.
-- [ ] Choose a license and add the matching `LICENSE` file/package metadata.
+- [x] Choose the MIT license and add the matching `LICENSE` file/package
+  metadata.
 - [x] Add the real repository and project URLs to the package metadata.
 
-The license is intentionally not guessed in the project file. The package
-author is currently `AgileCoding`. Until a license is chosen, the local
-artifact is suitable for validation, not publishing.
+The package author and MIT copyright holder are `AgileCoding`.
 
 ## Publication
 
 - [x] Add repository CI for the Release build, tests, pack, and package
   validation.
+- [x] Add release-only NuGet.org trusted-publishing automation.
 - [ ] Push the public repository and create a preview tag/release.
 - [ ] Publish the preview package and symbols to NuGet.org.
 - [ ] Install the uploaded package into a clean sample application and run an

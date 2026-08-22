@@ -1,10 +1,21 @@
 param(
     [string] $PackageDirectory = (Join-Path $PSScriptRoot '..\artifacts\packages'),
-    [string] $PackageVersion = '0.1.0-preview.1'
+    [string] $PackageVersion
 )
 
 $ErrorActionPreference = 'Stop'
 $packageDirectoryPath = [System.IO.Path]::GetFullPath($PackageDirectory)
+
+if ([string]::IsNullOrWhiteSpace($PackageVersion)) {
+    $projectPath = Join-Path $PSScriptRoot '..\RadixForge\RadixForge.csproj'
+    $versionOutput = @(dotnet msbuild $projectPath -getProperty:PackageVersion -nologo)
+    if ($LASTEXITCODE -ne 0 -or $versionOutput.Count -eq 0) {
+        throw 'Unable to determine the RadixForge package version.'
+    }
+
+    $PackageVersion = $versionOutput[-1].Trim()
+}
+
 $packagePath = Join-Path $packageDirectoryPath "RadixForge.$PackageVersion.nupkg"
 
 if (-not (Test-Path -LiteralPath $packagePath -PathType Leaf)) {

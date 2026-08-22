@@ -5,6 +5,7 @@
     <PackageId>RadixForge</PackageId>
     <Title>RadixForge</Title>
     <Authors>AgileCoding</Authors>
+    <Copyright>Copyright © 2026 AgileCoding</Copyright>
     <Product>RadixForge</Product>
     <VersionPrefix>0.1.0</VersionPrefix>
     <VersionSuffix>preview.1</VersionSuffix>
@@ -12,6 +13,7 @@
     <RootNamespace>RadixForge</RootNamespace>
     <Description>Concurrent mutable multi-value adaptive radix index for exact and prefix lookup over strings, integers, bytes, and custom canonical key codecs.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/ToolMaker/RadixForge</PackageProjectUrl>
     <RepositoryUrl>https://github.com/ToolMaker/RadixForge.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -36,6 +38,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
     <None Include="..\README.md" Pack="true" PackagePath="\" />
     <None Include="..\docs\**\*.md" Pack="true" PackagePath="docs\%(RecursiveDir)" />
   </ItemGroup>
