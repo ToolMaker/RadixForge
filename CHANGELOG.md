@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to this package are documented here.
+
+## 0.1.0-preview.1 - Unreleased
+
+### Added
+
+- The RadixForge package, assembly, namespace, solution, project, test, and
+  benchmark identity.
+- Audience-oriented guides for string search, secondary indexes, numeric and
+  binary keys, custom codecs, mutation, concurrency, and collection selection.
+- A production `RadixIndex<TKey,TItem>` API over one codec-driven adaptive
+  byte-radix engine.
+- `IRadixKeyCodec<TKey>` and built-in codecs for ordinal/ordinal-ignore-case
+  strings, byte sequences, characters, and signed/unsigned fixed-width
+  integers.
+- Encoded-prefix-length overloads for numeric and composite high-byte
+  partitions.
+- Allocation-free direct-mode `VisitExact` and `VisitByPrefix` queries in the
+  measured no-item-comparer workloads.
+- Concurrent multi-value exact and prefix queries.
+- Buffered and direct mutation modes.
+- Bounded automatic compaction with observable pending counts.
+- Ordinal and ordinal-ignore-case key comparison.
+- Snapshot, lazy enumeration, and allocation-free count APIs.
+- Iterative path splitting, removal, path merging, and compaction for very deep
+  shared keys.
+- .NET 10 package assets, XML documentation, symbols, package
+  validation, and public API tracking.
+- Benchmark-only path-compressed character, adaptive byte-radix, and
+  Patricia/crit-bit prototypes with canonical UTF-16, UTF-8, and integer
+  codecs, differential validation, retained-memory probes, and JIT inspection.
+- Final production benchmarks against PrefixLookup 0.1.17, KTrie 3.0.1,
+  dictionary, and the minimal architecture prototypes.
+
+### Fixed
+
+- Replaced the character-per-node production tree with path-compressed
+  Node4/16/48/256 adaptive byte storage.
+- Inlined one-value terminals and removed boxed per-node value enumeration,
+  reducing retained memory and eliminating result-count-proportional visitor
+  allocation.
+- Case-insensitive add, remove, exact, and prefix operations now use one
+  consistent ordinal-ignore-case equivalence model.
+- Greek sigma variants and supplementary-plane case pairs match correctly,
+  while non-ASCII lookalikes do not fold into ASCII.
+- Compaction no longer risks process-terminating recursion on deep keys.
+- Repeated disposal is safe and post-disposal operations fail consistently.
+- Failed terminal insertion rolls back the inserted list value and any newly
+  created branch.
+
+### Removed
+
+- The pre-release string-only compatibility façade and its historical naming;
+  `RadixIndex<TKey,TItem>` is the single public collection API.

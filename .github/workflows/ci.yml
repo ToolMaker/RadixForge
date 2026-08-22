@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-gate:
+    name: Release gate
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore RadixForge.sln
+
+      - name: Verify formatting
+        run: dotnet format RadixForge.sln --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build RadixForge.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test RadixForge.sln --configuration Release --no-build
+
+      - name: Validate competitor adapters
+        run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-competitors
+
+      - name: Validate architecture prototypes
+        run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-prototypes
+
+      - name: Pack
+        run: dotnet pack RadixForge/RadixForge.csproj --configuration Release --no-build --output artifacts/packages
+
+      - name: Validate package from a clean consumer
+        shell: pwsh
+        run: ./eng/Validate-Package.ps1

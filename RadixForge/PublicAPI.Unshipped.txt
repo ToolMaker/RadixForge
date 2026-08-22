@@ -1,0 +1,70 @@
+#nullable enable
+const RadixForge.RadixIndexOptions.DefaultAutomaticCompactionThreshold = 4096 -> int
+override RadixForge.RadixIndexCompactionResult.GetHashCode() -> int
+RadixForge.IRadixKeyCodec<TKey>
+RadixForge.IRadixKeyCodec<TKey>.Encode(TKey key, System.Span<byte> destination) -> int
+RadixForge.IRadixKeyCodec<TKey>.GetEncodedLength(TKey key) -> int
+RadixForge.RadixIndex<TKey, TItem>
+RadixForge.RadixIndex<TKey, TItem>.Add(TKey key, TItem item) -> void
+RadixForge.RadixIndex<TKey, TItem>.AddRange(System.Collections.Generic.IEnumerable<(TKey Key, TItem Item)>! entries) -> int
+RadixForge.RadixIndex<TKey, TItem>.AddRange(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TKey, TItem>>! entries) -> int
+RadixForge.RadixIndex<TKey, TItem>.AutomaticCompactionThreshold.get -> int
+RadixForge.RadixIndex<TKey, TItem>.Clear() -> void
+RadixForge.RadixIndex<TKey, TItem>.Compact() -> RadixForge.RadixIndexCompactionResult
+RadixForge.RadixIndex<TKey, TItem>.Count.get -> int
+RadixForge.RadixIndex<TKey, TItem>.CountByPrefix(TKey key, int encodedPrefixLength) -> int
+RadixForge.RadixIndex<TKey, TItem>.CountByPrefix(TKey prefix) -> int
+RadixForge.RadixIndex<TKey, TItem>.CountExact(TKey key) -> int
+RadixForge.RadixIndex<TKey, TItem>.Dispose() -> void
+RadixForge.RadixIndex<TKey, TItem>.EnumerateByPrefix(TKey key, int encodedPrefixLength) -> System.Collections.Generic.IEnumerable<TItem>!
+RadixForge.RadixIndex<TKey, TItem>.EnumerateByPrefix(TKey prefix) -> System.Collections.Generic.IEnumerable<TItem>!
+RadixForge.RadixIndex<TKey, TItem>.EnumerateExact(TKey key) -> System.Collections.Generic.IEnumerable<TItem>!
+RadixForge.RadixIndex<TKey, TItem>.FindByPrefix(TKey key, int encodedPrefixLength) -> System.Collections.Generic.IReadOnlyList<TItem>!
+RadixForge.RadixIndex<TKey, TItem>.FindByPrefix(TKey prefix) -> System.Collections.Generic.IReadOnlyList<TItem>!
+RadixForge.RadixIndex<TKey, TItem>.FindExact(TKey key) -> System.Collections.Generic.IReadOnlyList<TItem>!
+RadixForge.RadixIndex<TKey, TItem>.KeyCodec.get -> RadixForge.IRadixKeyCodec<TKey>!
+RadixForge.RadixIndex<TKey, TItem>.MutationMode.get -> RadixForge.RadixIndexMutationMode
+RadixForge.RadixIndex<TKey, TItem>.PendingAdditionCount.get -> int
+RadixForge.RadixIndex<TKey, TItem>.PendingRemovalCount.get -> int
+RadixForge.RadixIndex<TKey, TItem>.RadixIndex(RadixForge.IRadixKeyCodec<TKey>! keyCodec, RadixForge.RadixIndexOptions? options = null, System.Collections.Generic.IComparer<TItem>? itemComparer = null, System.Collections.Generic.IEqualityComparer<TItem>? itemEqualityComparer = null) -> void
+RadixForge.RadixIndex<TKey, TItem>.Remove(TKey key, TItem item) -> bool
+RadixForge.RadixIndex<TKey, TItem>.VisitByPrefix(TKey key, int encodedPrefixLength, System.Action<TItem>! visitor) -> int
+RadixForge.RadixIndex<TKey, TItem>.VisitByPrefix(TKey prefix, System.Action<TItem>! visitor) -> int
+RadixForge.RadixIndex<TKey, TItem>.VisitExact(TKey key, System.Action<TItem>! visitor) -> int
+RadixForge.RadixIndexCompactionResult
+RadixForge.RadixIndexCompactionResult.AddedCount.get -> int
+RadixForge.RadixIndexCompactionResult.AddedCount.init -> void
+RadixForge.RadixIndexCompactionResult.Deconstruct(out int AddedCount, out int RemovedCount) -> void
+RadixForge.RadixIndexCompactionResult.Equals(RadixForge.RadixIndexCompactionResult other) -> bool
+RadixForge.RadixIndexCompactionResult.RadixIndexCompactionResult() -> void
+RadixForge.RadixIndexCompactionResult.RadixIndexCompactionResult(int AddedCount, int RemovedCount) -> void
+RadixForge.RadixIndexCompactionResult.RemovedCount.get -> int
+RadixForge.RadixIndexCompactionResult.RemovedCount.init -> void
+RadixForge.RadixIndexMutationMode
+RadixForge.RadixIndexMutationMode.Buffered = 0 -> RadixForge.RadixIndexMutationMode
+RadixForge.RadixIndexMutationMode.Direct = 1 -> RadixForge.RadixIndexMutationMode
+RadixForge.RadixIndexOptions
+RadixForge.RadixIndexOptions.AutomaticCompactionThreshold.get -> int
+RadixForge.RadixIndexOptions.AutomaticCompactionThreshold.init -> void
+RadixForge.RadixIndexOptions.MutationMode.get -> RadixForge.RadixIndexMutationMode
+RadixForge.RadixIndexOptions.MutationMode.init -> void
+RadixForge.RadixIndexOptions.RadixIndexOptions() -> void
+RadixForge.RadixKeyCodecs
+static RadixForge.RadixIndexCompactionResult.operator !=(RadixForge.RadixIndexCompactionResult left, RadixForge.RadixIndexCompactionResult right) -> bool
+static RadixForge.RadixIndexCompactionResult.operator ==(RadixForge.RadixIndexCompactionResult left, RadixForge.RadixIndexCompactionResult right) -> bool
+static RadixForge.RadixIndexOptions.Default.get -> RadixForge.RadixIndexOptions!
+static RadixForge.RadixKeyCodecs.Byte.get -> RadixForge.IRadixKeyCodec<byte>!
+static RadixForge.RadixKeyCodecs.ByteArray.get -> RadixForge.IRadixKeyCodec<byte[]!>!
+static RadixForge.RadixKeyCodecs.ByteMemory.get -> RadixForge.IRadixKeyCodec<System.ReadOnlyMemory<byte>>!
+static RadixForge.RadixKeyCodecs.Char.get -> RadixForge.IRadixKeyCodec<char>!
+static RadixForge.RadixKeyCodecs.Int16.get -> RadixForge.IRadixKeyCodec<short>!
+static RadixForge.RadixKeyCodecs.Int32.get -> RadixForge.IRadixKeyCodec<int>!
+static RadixForge.RadixKeyCodecs.Int64.get -> RadixForge.IRadixKeyCodec<long>!
+static RadixForge.RadixKeyCodecs.SByte.get -> RadixForge.IRadixKeyCodec<sbyte>!
+static RadixForge.RadixKeyCodecs.UInt16.get -> RadixForge.IRadixKeyCodec<ushort>!
+static RadixForge.RadixKeyCodecs.UInt32.get -> RadixForge.IRadixKeyCodec<uint>!
+static RadixForge.RadixKeyCodecs.UInt64.get -> RadixForge.IRadixKeyCodec<ulong>!
+static RadixForge.RadixKeyCodecs.Utf16Ordinal.get -> RadixForge.IRadixKeyCodec<string!>!
+static RadixForge.RadixKeyCodecs.Utf16OrdinalIgnoreCase.get -> RadixForge.IRadixKeyCodec<string!>!
+~override RadixForge.RadixIndexCompactionResult.Equals(object obj) -> bool
+~override RadixForge.RadixIndexCompactionResult.ToString() -> string
