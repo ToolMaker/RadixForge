@@ -113,6 +113,48 @@ value count and pending replacement count. See
 [`INTERFACEDB-RANGE-MANAGER-POC.md`](../INTERFACEDB-RANGE-MANAGER-POC.md) for
 the measured results and recommendation.
 
+## InterfaceDB NuGet range comparison
+
+The follow-up compares the internal finalists with C5, Kaos.Collections,
+DevAM.BTree, DevAM.LargeCollections, and Akade.IndexedSet. Validate every
+adapter before timing it:
+
+```powershell
+dotnet run -c Release --project `
+  RadixForge.Benchmarks -- `
+  --validate-nuget-ranges
+```
+
+Run the package matrix, finalist cardinality sweep, and targeted modern B+ tree
+check:
+
+```powershell
+dotnet run -c Release --project `
+  RadixForge.Benchmarks -- `
+  --filter "*InterfaceDbNuGetRange*"
+
+dotnet run -c Release --project `
+  RadixForge.Benchmarks -- `
+  --filter "*InterfaceDbRangeFinalist*"
+
+dotnet run -c Release --project `
+  RadixForge.Benchmarks -- `
+  --filter "*InterfaceDbLargeCollectionsRange*"
+```
+
+Run retained memory in a fresh process:
+
+```powershell
+dotnet run -c Release --project `
+  RadixForge.Benchmarks -- `
+  --nuget-range-memory large-collections 50000 1000
+```
+
+Accepted names are `sorted-list`, `radix`, `packed`, `c5`, `kaos`, `devam`,
+`large-collections`, and `akade`. See
+[`INTERFACEDB-RANGE-NUGET-BENCHMARKS.md`](../INTERFACEDB-RANGE-NUGET-BENCHMARKS.md)
+for the measured decision.
+
 Run the final production visitor measurements:
 
 ```powershell

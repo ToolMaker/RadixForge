@@ -3,6 +3,9 @@
 Status: benchmark-only follow-up on `codex/interface-range-manager-poc`. No
 InterfaceDB production routing or public RadixForge API was changed.
 
+The package comparison and completed cardinality sweep are documented in
+[`INTERFACEDB-RANGE-NUGET-BENCHMARKS.md`](INTERFACEDB-RANGE-NUGET-BENCHMARKS.md).
+
 ## Decision
 
 Do not turn `RadixIndex<TKey,TItem>` into a universal range-index mode.
@@ -208,11 +211,11 @@ Then select a strategy when an index is built or explicitly rebuilt:
 
 Do not migrate structures in the middle of a query. `Auto` selection should
 observe cardinality and switch only at a controlled rebuild/compaction point.
-The current evidence establishes the endpoint behavior at 42 and 50,000
-distinct values; it does not justify pretending that an exact crossover
-threshold has already been measured. Before hard-coding an automatic threshold,
-run a short cardinality sweep (for example 64, 256, 1,024, 4,096, and 16,384)
-using InterfaceDB's real transaction mix.
+The completed cardinality sweep supports 1,024 and 4,096 distinct values as
+hysteresis boundaries. Use sorted buckets through 1,024, use the declared
+mutable/read-mostly workload at and above 4,096, and retain the current manager
+between those bounds until a controlled rebuild. The complete InterfaceDB
+transaction mix still needs to validate those initial production thresholds.
 
 ## Recommended next implementation
 
@@ -225,7 +228,7 @@ not another change to the RadixForge tree:
 3. add a RadixForge adapter for high-cardinality mutable fields;
 4. keep packed snapshot/delta behind an experiment flag until real read/write
    telemetry justifies its compaction policy;
-5. add the cardinality sweep before enabling automatic manager selection.
+5. add rebuild-only manager migration using the measured hysteresis band.
 
 This gives InterfaceDB an immediate, low-risk improvement for its current age
 query while preserving RadixForge where its architecture demonstrably helps.

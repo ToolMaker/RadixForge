@@ -10,7 +10,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Akade.IndexedSet" Version="1.5.0" />
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <PackageReference Include="C5" Version="3.0.0" />
+    <PackageReference Include="DevAM.BTree" Version="4.0.0" />
+    <PackageReference Include="DevAM.LargeCollections" Version="9.0.0" />
+    <PackageReference Include="Kaos.Collections" Version="4.1.0" />
     <PackageReference Include="KTrie" Version="3.0.1" />
     <PackageReference Include="PrefixLookup" Version="0.1.17" />
   </ItemGroup>

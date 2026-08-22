@@ -118,18 +118,18 @@ internal static class InterfaceDbRangeBenchmarkData
     }
 
     public static InterfaceDbRangeQuery[] CreateSelectiveQueries(int distinctValueCount)
-        => CreateGreaterThanOrEqualQueries(
+        => CreateTailQueries(
             distinctValueCount,
             includedDistinctValues: distinctValueCount == AgeDistinctValueCount ? 2 : 50);
 
     public static InterfaceDbRangeQuery[] CreateBroadQueries(int distinctValueCount)
-        => CreateGreaterThanOrEqualQueries(
+        => CreateTailQueries(
             distinctValueCount,
             includedDistinctValues: distinctValueCount == AgeDistinctValueCount
                 ? distinctValueCount / 2
                 : 5_000);
 
-    private static InterfaceDbRangeQuery[] CreateGreaterThanOrEqualQueries(
+    public static InterfaceDbRangeQuery[] CreateTailQueries(
         int distinctValueCount,
         int includedDistinctValues)
     {
