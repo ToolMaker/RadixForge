@@ -54,6 +54,19 @@ if (!index.FindByPrefix("al").Order().SequenceEqual([1, 2]))
     throw new InvalidOperationException("Prefix lookup failed.");
 }
 
+using var numbers = new RadixIndex<int, string>(RadixKeyCodecs.Int32);
+numbers.Add(-10, "negative");
+numbers.Add(10, "lower");
+numbers.Add(20, "upper");
+numbers.Add(30, "outside");
+
+var range = RadixKeyRange.Between(10, 30, includeUpperBound: false);
+if (numbers.CountInRange(range) != 2
+    || !numbers.FindInRange(range).Order().SequenceEqual(["lower", "upper"]))
+{
+    throw new InvalidOperationException("Ordered range lookup failed.");
+}
+
 Console.WriteLine("RadixForge package smoke test passed.");
 '@
     [System.IO.File]::WriteAllText($programPath, $program)

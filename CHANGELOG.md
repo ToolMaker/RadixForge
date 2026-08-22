@@ -2,6 +2,27 @@
 
 All notable changes to this package are documented here.
 
+## 0.2.0 - 2026-08-22
+
+### Added
+
+- `RadixKeyRange<TKey>` and inferred range factories for inclusive, exclusive,
+  bounded, and unbounded ordered key intervals.
+- `CountInRange`, `FindInRange`, and `VisitInRange` APIs.
+- Allocation-free direct-mode range visitors and subtree-count-assisted range
+  estimates.
+- Differential range tests covering boundaries, duplicate values, buffered
+  overlays, custom ordered codecs, and randomized mutations.
+- Production-shaped InterfaceDB range-manager benchmarks against sorted
+  buckets, packed snapshots, C5, Kaos, DevAM, LargeCollections, and Akade.
+
+### Changed
+
+- The codec contract now explicitly states that lexicographic encoded order
+  defines range order.
+- Package documentation and clean-consumer validation now include ordered
+  range queries.
+
 ## 0.1.0-preview.1 - 2026-08-22
 
 ### Added

@@ -27,6 +27,7 @@ RadixIndexCompactionResult Compact();
 IReadOnlyList<TItem> FindExact(TKey key);
 IReadOnlyList<TItem> FindByPrefix(TKey prefix);
 IReadOnlyList<TItem> FindByPrefix(TKey key, int encodedPrefixLength);
+IReadOnlyList<TItem> FindInRange(RadixKeyRange<TKey> range);
 ```
 
 ## Count queries
@@ -35,6 +36,7 @@ IReadOnlyList<TItem> FindByPrefix(TKey key, int encodedPrefixLength);
 int CountExact(TKey key);
 int CountByPrefix(TKey prefix);
 int CountByPrefix(TKey key, int encodedPrefixLength);
+int CountInRange(RadixKeyRange<TKey> range);
 ```
 
 ## Visitor queries
@@ -43,6 +45,7 @@ int CountByPrefix(TKey key, int encodedPrefixLength);
 int VisitExact(TKey key, Action<TItem> visitor);
 int VisitByPrefix(TKey prefix, Action<TItem> visitor);
 int VisitByPrefix(TKey key, int encodedPrefixLength, Action<TItem> visitor);
+int VisitInRange(RadixKeyRange<TKey> range, Action<TItem> visitor);
 ```
 
 ## Lazy queries
@@ -62,6 +65,17 @@ int PendingRemovalCount { get; }
 int AutomaticCompactionThreshold { get; }
 RadixIndexMutationMode MutationMode { get; }
 IRadixKeyCodec<TKey> KeyCodec { get; }
+```
+
+## Ordered ranges
+
+```csharp
+RadixKeyRange.All<TKey>();
+RadixKeyRange.Between(lower, upper, includeLowerBound, includeUpperBound);
+RadixKeyRange.GreaterThan(lower);
+RadixKeyRange.GreaterThanOrEqual(lower);
+RadixKeyRange.LessThan(upper);
+RadixKeyRange.LessThanOrEqual(upper);
 ```
 
 ## Built-in codecs

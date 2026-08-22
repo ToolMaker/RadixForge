@@ -3,11 +3,11 @@
 **A concurrent, mutable, multi-value adaptive radix index for .NET 10.**
 
 RadixForge turns strings, integers, bytes, and domain keys into a compact
-byte-oriented search tree for fast exact and prefix lookup. The name combines
+byte-oriented search tree for fast exact, prefix, and ordered range lookup. The name combines
 *radix*—the branching alphabet used by the index—with *forge*—the focus on a
 practical, production-engineered collection.
 
-This is a .NET 10 library for fast exact and prefix indexing over strings,
+This is a .NET 10 library for fast exact, prefix, and ordered range indexing over strings,
 integers, raw bytes, and custom key types. It combines a path-compressed
 adaptive radix tree with production features that lightweight prefix maps
 usually omit:
@@ -17,6 +17,7 @@ usually omit:
 - explicit removal by key and value;
 - constant-time subtree counts after locating a prefix;
 - allocation-free visitor queries in direct mode;
+- inclusive, exclusive, bounded, and unbounded ordered ranges;
 - stable snapshot results and lock-held lazy enumeration;
 - direct and compactable buffered mutation modes;
 - canonical codecs for ordinal strings and fixed-width integers;
@@ -47,10 +48,10 @@ names.VisitByPrefix("Er", person => totalIds += person.Id);
 public sealed record Person(int Id, string Name);
 ```
 
-The package targets .NET 10 only. Once the first public preview is published:
+The package targets .NET 10 only:
 
 ```powershell
-dotnet add package RadixForge --prerelease
+dotnet add package RadixForge
 ```
 
 ## Documentation
@@ -63,6 +64,7 @@ Start with the guide that matches what you are building:
 | Application developer | [String prefixes, autocomplete, commands, and routes](docs/string-search.md) |
 | Database or domain developer | [Mutable multi-value secondary indexes](docs/secondary-indexes.md) |
 | Systems developer | [Integer partitions, bytes, and binary key spaces](docs/numeric-and-binary-keys.md) |
+| Query/index developer | [Ordered range counts, snapshots, and visitors](docs/range-search.md) |
 | Library integrator | [Custom codecs for domain-specific keys](docs/custom-codecs.md) |
 | State owner | [Direct/buffered mutation, compaction, and lifetime](docs/mutation-and-lifecycle.md) |
 | Concurrent or low-allocation caller | [Snapshots, visitors, lazy enumeration, and locks](docs/concurrency-and-query-shapes.md) |
@@ -90,12 +92,12 @@ Choose a different structure when:
 
 - lookup is exact-only and one value belongs to each key: use `Dictionary` or
   `FrozenDictionary`;
-- data is immutable and sorted range scans dominate: use a sorted contiguous
-  representation;
+- data is immutable and range scans dominate: a packed sorted representation
+  can provide lower memory and faster read-only traversal;
 - queries require contains, fuzzy matching, tokenization, stemming, ranking,
   wildcards, or linguistic collation: use a search engine;
-- numeric queries are arbitrary intervals rather than encoded high-byte
-  partitions: use a range-oriented index.
+- the codec cannot encode keys so lexicographic byte order matches the desired
+  application order: use another ordered structure or write an order-preserving codec.
 
 ## Measured performance
 
@@ -126,12 +128,11 @@ codec cost, value multiplicity, mutation pattern, CPU, runtime, and query API
 all matter. See [PRODUCTION-BENCHMARKS.md](PRODUCTION-BENCHMARKS.md) for the
 methodology and reproduction commands.
 
-Benchmark-only range research is documented in
-[RANGE-INDEX-POC.md](RANGE-INDEX-POC.md). The production-shaped InterfaceDB
-follow-up and its multi-manager recommendation are in
-[INTERFACEDB-RANGE-MANAGER-POC.md](INTERFACEDB-RANGE-MANAGER-POC.md). These
-reports describe experimental branch APIs and do not expand the currently
-published package contract.
+Ordered range queries are part of the production API; see
+[the range guide](docs/range-search.md). The supporting architecture research
+is documented in [RANGE-INDEX-POC.md](RANGE-INDEX-POC.md), and the
+production-shaped InterfaceDB selection work is in
+[INTERFACEDB-RANGE-MANAGER-POC.md](INTERFACEDB-RANGE-MANAGER-POC.md).
 
 ## Architecture
 

@@ -5,11 +5,10 @@
 RadixForge targets .NET 10.
 
 ```powershell
-dotnet add package RadixForge --prerelease
+dotnet add package RadixForge
 ```
 
-Until the public preview is uploaded, build the repository or install the
-locally packed `.nupkg` from an explicit package source.
+The package includes XML documentation and symbols.
 
 ## Your first index
 
