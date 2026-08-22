@@ -53,6 +53,30 @@ internal static class Program
             return;
         }
 
+        if (args.Length > 0
+            && string.Equals(args[0], "--validate-interface-db-ranges", StringComparison.Ordinal))
+        {
+            InterfaceDbRangeBenchmarkValidator.Run();
+            return;
+        }
+
+        if (args.Length > 0
+            && string.Equals(args[0], "--interface-db-range-memory", StringComparison.Ordinal))
+        {
+            var implementation = args.Skip(1).FirstOrDefault() ?? "packed-delta";
+            var distinctValueCount = args.Length > 2
+                ? int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture)
+                : InterfaceDbRangeBenchmarkData.AgeDistinctValueCount;
+            var pendingReplacementCount = args.Length > 3
+                ? int.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture)
+                : 0;
+            InterfaceDbRangeRetainedMemoryProbe.Run(
+                implementation,
+                distinctValueCount,
+                pendingReplacementCount);
+            return;
+        }
+
         var artifactsPath = Environment.GetEnvironmentVariable(ArtifactsEnvironmentVariable);
         if (string.IsNullOrWhiteSpace(artifactsPath))
         {

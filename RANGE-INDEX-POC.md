@@ -5,6 +5,10 @@ Date: 2026-08-22
 Status: benchmarked proof of concept on `codex/range-poc`. The API is not on
 `main` and has not been published to NuGet.
 
+The production-shaped follow-up using InterfaceDB's duplicate-value buckets,
+physical string keys, update flow, and candidate-set materialization is in
+[`INTERFACEDB-RANGE-MANAGER-POC.md`](INTERFACEDB-RANGE-MANAGER-POC.md).
+
 ## Recommendation
 
 Keep the ordered range operations as a RadixForge capability, because they

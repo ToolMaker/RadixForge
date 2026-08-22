@@ -126,6 +126,13 @@ codec cost, value multiplicity, mutation pattern, CPU, runtime, and query API
 all matter. See [PRODUCTION-BENCHMARKS.md](PRODUCTION-BENCHMARKS.md) for the
 methodology and reproduction commands.
 
+Benchmark-only range research is documented in
+[RANGE-INDEX-POC.md](RANGE-INDEX-POC.md). The production-shaped InterfaceDB
+follow-up and its multi-manager recommendation are in
+[INTERFACEDB-RANGE-MANAGER-POC.md](INTERFACEDB-RANGE-MANAGER-POC.md). These
+reports describe experimental branch APIs and do not expand the currently
+published package contract.
+
 ## Architecture
 
 Keys are encoded into canonical bytes and stored in one path-compressed

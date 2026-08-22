@@ -75,6 +75,44 @@ dotnet run -c Release --project `
 Other accepted names are `sorted-dictionary`, `sorted-list`, `sorted-set`,
 and `packed-array`.
 
+## InterfaceDB range-manager prototype
+
+The production-shaped follow-up compares InterfaceDB's current
+`value -> HashSet<physical-key>` range layout with binary-bounded sorted
+buckets, RadixForge direct/buffered modes, and a packed snapshot with mutation
+deltas. It covers both the real 42-value age distribution and 50,000 distinct
+numeric values.
+
+Validate all adapters before recording performance:
+
+```powershell
+dotnet run -c Release --project `
+  RadixForge.Benchmarks -- `
+  --validate-interface-db-ranges
+```
+
+Run build, mutation, count-estimate, and candidate-materialization benchmarks:
+
+```powershell
+dotnet run -c Release --project `
+  RadixForge.Benchmarks -- `
+  --filter "*InterfaceDbRange*"
+```
+
+Run retained memory in a fresh process per implementation:
+
+```powershell
+dotnet run -c Release --project `
+  RadixForge.Benchmarks -- `
+  --interface-db-range-memory packed-delta 50000 1000
+```
+
+Accepted names are `current`, `sorted-list`, `radix-direct`,
+`radix-buffered`, and `packed-delta`. The two numeric arguments are distinct
+value count and pending replacement count. See
+[`INTERFACEDB-RANGE-MANAGER-POC.md`](../INTERFACEDB-RANGE-MANAGER-POC.md) for
+the measured results and recommendation.
+
 Run the final production visitor measurements:
 
 ```powershell
