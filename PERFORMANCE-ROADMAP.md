@@ -68,20 +68,37 @@ These are useful extensions, not blockers for the core prefix-index package:
   and documenting the desired ordering semantics.
 - [ ] Re-run competitor comparisons when runtime or package versions change.
 
+## Ordered range proof of concept
+
+- [x] Add inclusive, exclusive, one-sided, and unbounded ART traversal on an
+  isolated branch.
+- [x] Replace range-count traversal with two subtree order-statistic ranks.
+- [x] Compare the current full scan, binary-bounded `SortedList`,
+  `SortedSet.GetViewBetween`, packed sorted arrays, and RadixForge on common
+  read, build, mutation, allocation, and retained-memory workloads.
+- [x] Differentially validate all adapters and both RadixForge mutation modes.
+- [ ] Owner decision: merge the RadixForge range API after reviewing
+  `RANGE-INDEX-POC.md`.
+- [ ] Prototype a packed snapshot plus mutation-delta index inside InterfaceDB
+  before selecting the dedicated numeric range-index architecture.
+
 ## Explicit non-goals
 
 - Contains, fuzzy, tokenized, stemmed, wildcard, ranked, or linguistic search.
 - Replacing `Dictionary` for exact-only one-value lookup.
-- Arbitrary numeric interval queries.
+- A claim that RadixForge is the fastest dedicated range-only collection.
 - Culture-sensitive string ordering.
 - Persisting data or integrating storage concerns into the collection.
 
 ## Acceptance status
 
-- 96 tests pass on .NET 10.
+- 109 tests pass on .NET 10.
 - Release build succeeds with zero warnings and errors.
 - The public API baseline is tracked.
 - Prototype and competitor checksum validators pass.
+- The range validator compares all five implementations over 1,000 randomized
+  ranges. The full after-run completed all 167 cases, including all 135
+  historical rows.
 - Production exact, prefix, build, retained-memory, and mutation results are
   recorded in `PRODUCTION-BENCHMARKS.md`.
 - Direct prefix visitors allocate no managed memory in the 50- and

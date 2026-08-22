@@ -4,6 +4,19 @@ override RadixForge.RadixIndexCompactionResult.GetHashCode() -> int
 RadixForge.IRadixKeyCodec<TKey>
 RadixForge.IRadixKeyCodec<TKey>.Encode(TKey key, System.Span<byte> destination) -> int
 RadixForge.IRadixKeyCodec<TKey>.GetEncodedLength(TKey key) -> int
+RadixForge.RadixIndex<TKey, TItem>.CountInRange(RadixForge.RadixKeyRange<TKey> range) -> int
+RadixForge.RadixIndex<TKey, TItem>.FindInRange(RadixForge.RadixKeyRange<TKey> range) -> System.Collections.Generic.IReadOnlyList<TItem>!
+RadixForge.RadixIndex<TKey, TItem>.VisitInRange(RadixForge.RadixKeyRange<TKey> range, System.Action<TItem>! visitor) -> int
+RadixForge.RadixKeyRange
+RadixForge.RadixKeyRange<TKey>
+RadixForge.RadixKeyRange<TKey>.Equals(RadixForge.RadixKeyRange<TKey> other) -> bool
+RadixForge.RadixKeyRange<TKey>.HasLowerBound.get -> bool
+RadixForge.RadixKeyRange<TKey>.HasUpperBound.get -> bool
+RadixForge.RadixKeyRange<TKey>.IncludeLowerBound.get -> bool
+RadixForge.RadixKeyRange<TKey>.IncludeUpperBound.get -> bool
+RadixForge.RadixKeyRange<TKey>.LowerBound.get -> TKey
+RadixForge.RadixKeyRange<TKey>.RadixKeyRange() -> void
+RadixForge.RadixKeyRange<TKey>.UpperBound.get -> TKey
 RadixForge.RadixIndex<TKey, TItem>
 RadixForge.RadixIndex<TKey, TItem>.Add(TKey key, TItem item) -> void
 RadixForge.RadixIndex<TKey, TItem>.AddRange(System.Collections.Generic.IEnumerable<(TKey Key, TItem Item)>! entries) -> int
@@ -66,5 +79,15 @@ static RadixForge.RadixKeyCodecs.UInt32.get -> RadixForge.IRadixKeyCodec<uint>!
 static RadixForge.RadixKeyCodecs.UInt64.get -> RadixForge.IRadixKeyCodec<ulong>!
 static RadixForge.RadixKeyCodecs.Utf16Ordinal.get -> RadixForge.IRadixKeyCodec<string!>!
 static RadixForge.RadixKeyCodecs.Utf16OrdinalIgnoreCase.get -> RadixForge.IRadixKeyCodec<string!>!
+static RadixForge.RadixKeyRange.All<TKey>() -> RadixForge.RadixKeyRange<TKey>
+static RadixForge.RadixKeyRange.Between<TKey>(TKey lowerBound, TKey upperBound, bool includeLowerBound = true, bool includeUpperBound = true) -> RadixForge.RadixKeyRange<TKey>
+static RadixForge.RadixKeyRange.GreaterThan<TKey>(TKey lowerBound) -> RadixForge.RadixKeyRange<TKey>
+static RadixForge.RadixKeyRange.GreaterThanOrEqual<TKey>(TKey lowerBound) -> RadixForge.RadixKeyRange<TKey>
+static RadixForge.RadixKeyRange.LessThan<TKey>(TKey upperBound) -> RadixForge.RadixKeyRange<TKey>
+static RadixForge.RadixKeyRange.LessThanOrEqual<TKey>(TKey upperBound) -> RadixForge.RadixKeyRange<TKey>
+static RadixForge.RadixKeyRange<TKey>.operator !=(RadixForge.RadixKeyRange<TKey> left, RadixForge.RadixKeyRange<TKey> right) -> bool
+static RadixForge.RadixKeyRange<TKey>.operator ==(RadixForge.RadixKeyRange<TKey> left, RadixForge.RadixKeyRange<TKey> right) -> bool
+override RadixForge.RadixKeyRange<TKey>.Equals(object? obj) -> bool
+override RadixForge.RadixKeyRange<TKey>.GetHashCode() -> int
 ~override RadixForge.RadixIndexCompactionResult.Equals(object obj) -> bool
 ~override RadixForge.RadixIndexCompactionResult.ToString() -> string

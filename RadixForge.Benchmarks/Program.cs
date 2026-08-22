@@ -41,6 +41,18 @@ internal static class Program
             return;
         }
 
+        if (args.Length > 0 && string.Equals(args[0], "--validate-ranges", StringComparison.Ordinal))
+        {
+            RangeBenchmarkValidator.Run();
+            return;
+        }
+
+        if (args.Length > 0 && string.Equals(args[0], "--range-memory", StringComparison.Ordinal))
+        {
+            RangeRetainedMemoryProbe.Run(args.Skip(1).FirstOrDefault() ?? "all");
+            return;
+        }
+
         var artifactsPath = Environment.GetEnvironmentVariable(ArtifactsEnvironmentVariable);
         if (string.IsNullOrWhiteSpace(artifactsPath))
         {

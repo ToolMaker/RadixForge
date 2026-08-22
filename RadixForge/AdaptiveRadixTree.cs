@@ -113,6 +113,24 @@ internal sealed class AdaptiveRadixTree<TItem>
     public int CountExact(ReadOnlySpan<byte> key)
         => FindExactNode(key)?.ValueCount ?? 0;
 
+    public int CountInRange(
+        ReadOnlySpan<byte> lowerBound,
+        bool hasLowerBound,
+        bool includeLowerBound,
+        ReadOnlySpan<byte> upperBound,
+        bool hasUpperBound,
+        bool includeUpperBound)
+    {
+        var valuesBeforeLower = hasLowerBound
+            ? CountBefore(lowerBound, includeEqual: !includeLowerBound)
+            : 0;
+        var valuesThroughUpper = hasUpperBound
+            ? CountBefore(upperBound, includeEqual: includeUpperBound)
+            : _root.SubtreeValueCount;
+        var count = valuesThroughUpper - valuesBeforeLower;
+        return count > 0 ? count : 0;
+    }
+
     public int CountMatchingValue(ReadOnlySpan<byte> key, TItem item)
         => FindExactNode(key)?.CountMatchingValue(item, _itemEqualityComparer) ?? 0;
 
@@ -230,6 +248,258 @@ internal sealed class AdaptiveRadixTree<TItem>
 
         VisitSubtree(node, visitor);
         return node.SubtreeValueCount;
+    }
+
+    public int VisitInRange(
+        ReadOnlySpan<byte> lowerBound,
+        bool hasLowerBound,
+        bool includeLowerBound,
+        ReadOnlySpan<byte> upperBound,
+        bool hasUpperBound,
+        bool includeUpperBound,
+        Action<TItem> visitor)
+    {
+        if (_root.SubtreeValueCount == 0)
+        {
+            return 0;
+        }
+
+        if (!hasLowerBound && !hasUpperBound)
+        {
+            VisitSubtree(_root, visitor);
+            return _root.SubtreeValueCount;
+        }
+
+        var visited = 0;
+        var stack = new PooledRangeFrameStack();
+        try
+        {
+            stack.Push(
+                _root,
+                depth: 0,
+                BoundRelation.Equal,
+                BoundRelation.Equal);
+            while (stack.TryPop(out var frame))
+            {
+                var node = frame.Node;
+                var lowerRelation = hasLowerBound
+                    ? AdvanceRelation(
+                        frame.LowerRelation,
+                        frame.Depth,
+                        node.Segment,
+                        lowerBound)
+                    : BoundRelation.Greater;
+                var upperRelation = hasUpperBound
+                    ? AdvanceRelation(
+                        frame.UpperRelation,
+                        frame.Depth,
+                        node.Segment,
+                        upperBound)
+                    : BoundRelation.Less;
+                var depth = frame.Depth + node.Segment.Length;
+
+                if ((hasLowerBound && lowerRelation == BoundRelation.Less)
+                    || (hasUpperBound && upperRelation == BoundRelation.Greater))
+                {
+                    continue;
+                }
+
+                var terminalIncluded = IsTerminalInRange(
+                    node,
+                    depth,
+                    lowerRelation,
+                    lowerBound,
+                    hasLowerBound,
+                    includeLowerBound,
+                    upperRelation,
+                    upperBound,
+                    hasUpperBound,
+                    includeUpperBound);
+                var lowerDescendantsIncluded = !hasLowerBound
+                    || lowerRelation == BoundRelation.Greater
+                    || (lowerRelation == BoundRelation.Equal && depth >= lowerBound.Length);
+                var upperDescendantsIncluded = !hasUpperBound
+                    || upperRelation == BoundRelation.Less;
+
+                if (lowerDescendantsIncluded
+                    && upperDescendantsIncluded
+                    && (node.ValueCount == 0 || terminalIncluded))
+                {
+                    VisitSubtree(node, visitor);
+                    visited += node.SubtreeValueCount;
+                    continue;
+                }
+
+                if (terminalIncluded)
+                {
+                    node.VisitValues(visitor);
+                    visited += node.ValueCount;
+                }
+
+                if (hasUpperBound
+                    && upperRelation == BoundRelation.Equal
+                    && depth >= upperBound.Length)
+                {
+                    continue;
+                }
+
+                var minimumChildKey = hasLowerBound
+                    && lowerRelation == BoundRelation.Equal
+                    && depth < lowerBound.Length
+                        ? lowerBound[depth]
+                        : byte.MinValue;
+                var maximumChildKey = hasUpperBound
+                    && upperRelation == BoundRelation.Equal
+                    && depth < upperBound.Length
+                        ? upperBound[depth]
+                        : byte.MaxValue;
+
+                node.PushChildrenDescending(
+                    ref stack,
+                    depth,
+                    lowerRelation,
+                    upperRelation,
+                    minimumChildKey,
+                    maximumChildKey);
+            }
+        }
+        finally
+        {
+            stack.Dispose();
+        }
+
+        return visited;
+    }
+
+    private static BoundRelation AdvanceRelation(
+        BoundRelation relation,
+        int depth,
+        ReadOnlySpan<byte> segment,
+        ReadOnlySpan<byte> bound)
+    {
+        if (relation != BoundRelation.Equal)
+        {
+            return relation;
+        }
+
+        for (var index = 0; index < segment.Length; index++)
+        {
+            var boundIndex = depth + index;
+            if (boundIndex >= bound.Length)
+            {
+                return BoundRelation.Greater;
+            }
+
+            var segmentByte = segment[index];
+            var boundByte = bound[boundIndex];
+            if (segmentByte < boundByte)
+            {
+                return BoundRelation.Less;
+            }
+
+            if (segmentByte > boundByte)
+            {
+                return BoundRelation.Greater;
+            }
+        }
+
+        return BoundRelation.Equal;
+    }
+
+    private int CountBefore(ReadOnlySpan<byte> bound, bool includeEqual)
+    {
+        var count = 0;
+        var node = _root;
+        var offset = 0;
+        while (true)
+        {
+            if (offset == bound.Length)
+            {
+                return includeEqual ? count + node.ValueCount : count;
+            }
+
+            count += node.ValueCount;
+            var targetByte = bound[offset];
+            count += node.CountChildValuesBefore(targetByte);
+            if (!node.TryGetChild(targetByte, out var child))
+            {
+                return count;
+            }
+
+            var remaining = bound[offset..];
+            var segment = child.Segment.AsSpan();
+            var commonLength = remaining.CommonPrefixLength(segment);
+            if (commonLength != segment.Length)
+            {
+                if (commonLength < remaining.Length
+                    && segment[commonLength] < remaining[commonLength])
+                {
+                    count += child.SubtreeValueCount;
+                }
+
+                return count;
+            }
+
+            offset += commonLength;
+            node = child;
+        }
+    }
+
+    private static bool IsTerminalInRange(
+        Node node,
+        int depth,
+        BoundRelation lowerRelation,
+        ReadOnlySpan<byte> lowerBound,
+        bool hasLowerBound,
+        bool includeLowerBound,
+        BoundRelation upperRelation,
+        ReadOnlySpan<byte> upperBound,
+        bool hasUpperBound,
+        bool includeUpperBound)
+    {
+        if (node.ValueCount == 0)
+        {
+            return false;
+        }
+
+        if (hasLowerBound)
+        {
+            var terminalRelation = GetTerminalRelation(lowerRelation, depth, lowerBound.Length);
+            if (terminalRelation == BoundRelation.Less
+                || (terminalRelation == BoundRelation.Equal && !includeLowerBound))
+            {
+                return false;
+            }
+        }
+
+        if (hasUpperBound)
+        {
+            var terminalRelation = GetTerminalRelation(upperRelation, depth, upperBound.Length);
+            if (terminalRelation == BoundRelation.Greater
+                || (terminalRelation == BoundRelation.Equal && !includeUpperBound))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static BoundRelation GetTerminalRelation(
+        BoundRelation prefixRelation,
+        int keyLength,
+        int boundLength)
+    {
+        if (prefixRelation != BoundRelation.Equal)
+        {
+            return prefixRelation;
+        }
+
+        return keyLength < boundLength
+            ? BoundRelation.Less
+            : keyLength == boundLength
+                ? BoundRelation.Equal
+                : BoundRelation.Greater;
     }
 
     private static void AddNodeEntries(
@@ -424,6 +694,87 @@ internal sealed class AdaptiveRadixTree<TItem>
         }
     }
 
+    private ref struct PooledRangeFrameStack
+    {
+        private RangeFrame[]? _items;
+        private int _count;
+
+        public PooledRangeFrameStack()
+        {
+            _items = ArrayPool<RangeFrame>.Shared.Rent(16);
+        }
+
+        public void Dispose()
+        {
+            if (_items is not null)
+            {
+                _items.AsSpan(0, _count).Clear();
+                ArrayPool<RangeFrame>.Shared.Return(_items, clearArray: false);
+                _items = null;
+                _count = 0;
+            }
+        }
+
+        public void Push(
+            Node node,
+            int depth,
+            BoundRelation lowerRelation,
+            BoundRelation upperRelation)
+        {
+            var items = _items!;
+            if (_count == items.Length)
+            {
+                var expanded = ArrayPool<RangeFrame>.Shared.Rent(checked(items.Length * 2));
+                items.AsSpan(0, _count).CopyTo(expanded);
+                items.AsSpan(0, _count).Clear();
+                ArrayPool<RangeFrame>.Shared.Return(items, clearArray: false);
+                _items = items = expanded;
+            }
+
+            items[_count++] = new RangeFrame(
+                node,
+                depth,
+                lowerRelation,
+                upperRelation);
+        }
+
+        public bool TryPop(out RangeFrame frame)
+        {
+            if (_count == 0)
+            {
+                frame = default;
+                return false;
+            }
+
+            var index = --_count;
+            frame = _items![index];
+            _items[index] = default;
+            return true;
+        }
+    }
+
+    private readonly struct RangeFrame(
+        Node node,
+        int depth,
+        BoundRelation lowerRelation,
+        BoundRelation upperRelation)
+    {
+        public Node Node { get; } = node;
+
+        public int Depth { get; } = depth;
+
+        public BoundRelation LowerRelation { get; } = lowerRelation;
+
+        public BoundRelation UpperRelation { get; } = upperRelation;
+    }
+
+    private enum BoundRelation : sbyte
+    {
+        Less = -1,
+        Equal,
+        Greater
+    }
+
     private sealed class Node(byte[] segment)
     {
         private const int ValueCountCacheThreshold = 16;
@@ -448,6 +799,9 @@ internal sealed class AdaptiveRadixTree<TItem>
         public TItem SingleValue => _singleValue!;
 
         public int ValueCount => _values?.Count ?? (_hasSingleValue ? 1 : 0);
+
+        public int CountChildValuesBefore(byte key)
+            => _children?.CountValuesBefore(key) ?? 0;
 
         public void AddChild(byte key, Node child)
         {
@@ -571,6 +925,26 @@ internal sealed class AdaptiveRadixTree<TItem>
             if (_children is not null)
             {
                 _children.PushDescending(ref stack);
+            }
+        }
+
+        public void PushChildrenDescending(
+            ref PooledRangeFrameStack stack,
+            int depth,
+            BoundRelation lowerRelation,
+            BoundRelation upperRelation,
+            byte minimumChildKey,
+            byte maximumChildKey)
+        {
+            if (_children is not null)
+            {
+                _children.PushDescending(
+                    ref stack,
+                    depth,
+                    lowerRelation,
+                    upperRelation,
+                    minimumChildKey,
+                    maximumChildKey);
             }
         }
 
@@ -765,6 +1139,50 @@ internal sealed class AdaptiveRadixTree<TItem>
             };
         }
 
+        public int CountValuesBefore(byte exclusiveKey)
+        {
+            var count = 0;
+            switch (_shape)
+            {
+                case ChildShape.Node4:
+                case ChildShape.Node16:
+                    for (var index = 0; index < Count; index++)
+                    {
+                        if (_keys![index] >= exclusiveKey)
+                        {
+                            break;
+                        }
+
+                        count += _children![index]!.SubtreeValueCount;
+                    }
+
+                    break;
+                case ChildShape.Node48:
+                    for (var key = 0; key < exclusiveKey; key++)
+                    {
+                        var encodedSlot = _index![key];
+                        if (encodedSlot != 0)
+                        {
+                            count += _children![encodedSlot - 1]!.SubtreeValueCount;
+                        }
+                    }
+
+                    break;
+                case ChildShape.Node256:
+                    for (var key = 0; key < exclusiveKey; key++)
+                    {
+                        if (_denseChildren![key] is { } child)
+                        {
+                            count += child.SubtreeValueCount;
+                        }
+                    }
+
+                    break;
+            }
+
+            return count;
+        }
+
         public void PushDescending(Stack<Node> stack)
         {
             switch (_shape)
@@ -850,6 +1268,71 @@ internal sealed class AdaptiveRadixTree<TItem>
                         if (key == 0)
                         {
                             break;
+                        }
+                    }
+
+                    break;
+            }
+        }
+
+        public void PushDescending(
+            ref PooledRangeFrameStack stack,
+            int depth,
+            BoundRelation lowerRelation,
+            BoundRelation upperRelation,
+            byte minimumChildKey,
+            byte maximumChildKey)
+        {
+            switch (_shape)
+            {
+                case ChildShape.Node4:
+                case ChildShape.Node16:
+                    for (var index = Count - 1; index >= 0; index--)
+                    {
+                        var key = _keys![index];
+                        if (key > maximumChildKey)
+                        {
+                            continue;
+                        }
+
+                        if (key < minimumChildKey)
+                        {
+                            break;
+                        }
+
+                        stack.Push(
+                            _children![index]!,
+                            depth,
+                            lowerRelation,
+                            upperRelation);
+                    }
+
+                    break;
+                case ChildShape.Node48:
+                    for (var key = (int)maximumChildKey; key >= minimumChildKey; key--)
+                    {
+                        var encodedSlot = _index![key];
+                        if (encodedSlot != 0)
+                        {
+                            stack.Push(
+                                _children![encodedSlot - 1]!,
+                                depth,
+                                lowerRelation,
+                                upperRelation);
+                        }
+                    }
+
+                    break;
+                case ChildShape.Node256:
+                    for (var key = (int)maximumChildKey; key >= minimumChildKey; key--)
+                    {
+                        if (_denseChildren![key] is { } child)
+                        {
+                            stack.Push(
+                                child,
+                                depth,
+                                lowerRelation,
+                                upperRelation);
                         }
                     }
 

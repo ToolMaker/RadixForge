@@ -241,6 +241,28 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         return CountVisible(encoded.Bytes, includeDescendants: false);
     }
 
+    /// <summary>
+    /// Counts visible values whose encoded keys fall within the supplied range.
+    /// </summary>
+    /// <remarks>
+    /// Range ordering is the lexicographic byte ordering produced by
+    /// <see cref="KeyCodec" />.
+    /// </remarks>
+    public int CountInRange(RadixKeyRange<TKey> range)
+    {
+        ThrowIfDisposed();
+        Span<byte> lowerStackBuffer = stackalloc byte[StackKeyBufferSize];
+        Span<byte> upperStackBuffer = stackalloc byte[StackKeyBufferSize];
+        using var lowerEncoded = range.HasLowerBound
+            ? new RadixEncodedKeyBuffer<TKey>(_keyCodec, range.LowerBound, lowerStackBuffer)
+            : default;
+        using var upperEncoded = range.HasUpperBound
+            ? new RadixEncodedKeyBuffer<TKey>(_keyCodec, range.UpperBound, upperStackBuffer)
+            : default;
+        ValidateEncodedRange(range, lowerEncoded.Bytes, upperEncoded.Bytes);
+        return CountVisibleRange(range, lowerEncoded.Bytes, upperEncoded.Bytes);
+    }
+
     /// <summary>Releases locks and strong references. Repeated calls are safe.</summary>
     public void Dispose()
     {
@@ -327,6 +349,25 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         return FindSnapshot(encoded.Bytes, includeDescendants: false);
     }
 
+    /// <summary>
+    /// Returns a snapshot of values whose encoded keys fall within the supplied range.
+    /// </summary>
+    /// <remarks>Snapshot result order is not guaranteed unless an item comparer was supplied.</remarks>
+    public IReadOnlyList<TItem> FindInRange(RadixKeyRange<TKey> range)
+    {
+        ThrowIfDisposed();
+        Span<byte> lowerStackBuffer = stackalloc byte[StackKeyBufferSize];
+        Span<byte> upperStackBuffer = stackalloc byte[StackKeyBufferSize];
+        using var lowerEncoded = range.HasLowerBound
+            ? new RadixEncodedKeyBuffer<TKey>(_keyCodec, range.LowerBound, lowerStackBuffer)
+            : default;
+        using var upperEncoded = range.HasUpperBound
+            ? new RadixEncodedKeyBuffer<TKey>(_keyCodec, range.UpperBound, upperStackBuffer)
+            : default;
+        ValidateEncodedRange(range, lowerEncoded.Bytes, upperEncoded.Bytes);
+        return FindRangeSnapshot(range, lowerEncoded.Bytes, upperEncoded.Bytes);
+    }
+
     /// <summary>Removes one visible matching value from the supplied key.</summary>
     public bool Remove(TKey key, TItem item)
     {
@@ -379,6 +420,33 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         Span<byte> stackBuffer = stackalloc byte[StackKeyBufferSize];
         using var encoded = new RadixEncodedKeyBuffer<TKey>(_keyCodec, key, stackBuffer);
         return VisitVisible(encoded.Bytes, includeDescendants: false, visitor);
+    }
+
+    /// <summary>
+    /// Visits values whose encoded keys fall within the supplied range. In direct
+    /// mode without an item comparer, traversal avoids a result collection and the
+    /// callback runs under a read lock. Other configurations snapshot visible values
+    /// and invoke the callback after the lock.
+    /// </summary>
+    /// <returns>The number of visited values.</returns>
+    public int VisitInRange(RadixKeyRange<TKey> range, Action<TItem> visitor)
+    {
+        ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(visitor);
+        Span<byte> lowerStackBuffer = stackalloc byte[StackKeyBufferSize];
+        Span<byte> upperStackBuffer = stackalloc byte[StackKeyBufferSize];
+        using var lowerEncoded = range.HasLowerBound
+            ? new RadixEncodedKeyBuffer<TKey>(_keyCodec, range.LowerBound, lowerStackBuffer)
+            : default;
+        using var upperEncoded = range.HasUpperBound
+            ? new RadixEncodedKeyBuffer<TKey>(_keyCodec, range.UpperBound, upperStackBuffer)
+            : default;
+        ValidateEncodedRange(range, lowerEncoded.Bytes, upperEncoded.Bytes);
+        return VisitVisibleRange(
+            range,
+            lowerEncoded.Bytes,
+            upperEncoded.Bytes,
+            visitor);
     }
 
     /// <summary>
@@ -501,6 +569,29 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
             return GetCount(_mainTree, key, includeDescendants)
                 + GetCount(_addTree, key, includeDescendants)
                 - GetCount(_removeTree, key, includeDescendants);
+        }
+        finally
+        {
+            _lock.ExitReadLock();
+        }
+    }
+
+    private int CountVisibleRange(
+        RadixKeyRange<TKey> range,
+        ReadOnlySpan<byte> lowerBound,
+        ReadOnlySpan<byte> upperBound)
+    {
+        _lock.EnterReadLock();
+        try
+        {
+            if (_mutationMode == RadixIndexMutationMode.Direct)
+            {
+                return GetRangeCount(_mainTree, range, lowerBound, upperBound);
+            }
+
+            return GetRangeCount(_mainTree, range, lowerBound, upperBound)
+                + GetRangeCount(_addTree, range, lowerBound, upperBound)
+                - GetRangeCount(_removeTree, range, lowerBound, upperBound);
         }
         finally
         {
@@ -633,11 +724,101 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         return results;
     }
 
+    private IReadOnlyList<TItem> FindRangeSnapshot(
+        RadixKeyRange<TKey> range,
+        ReadOnlySpan<byte> lowerBound,
+        ReadOnlySpan<byte> upperBound)
+    {
+        _lock.EnterReadLock();
+        try
+        {
+            return FindRangeSnapshotCore(range, lowerBound, upperBound);
+        }
+        finally
+        {
+            _lock.ExitReadLock();
+        }
+    }
+
+    private IReadOnlyList<TItem> FindRangeSnapshotCore(
+        RadixKeyRange<TKey> range,
+        ReadOnlySpan<byte> lowerBound,
+        ReadOnlySpan<byte> upperBound)
+    {
+        var mainCount = GetRangeCount(_mainTree, range, lowerBound, upperBound);
+        if (_mutationMode == RadixIndexMutationMode.Direct)
+        {
+            if (mainCount == 0)
+            {
+                return Array.Empty<TItem>();
+            }
+
+            var directResults = new List<TItem>(mainCount);
+            VisitTreeRange(_mainTree, range, lowerBound, upperBound, directResults.Add);
+            if (_itemComparer is not null)
+            {
+                directResults.Sort(_itemComparer);
+            }
+
+            return directResults;
+        }
+
+        var addCount = GetRangeCount(_addTree, range, lowerBound, upperBound);
+        if (mainCount == 0 && addCount == 0)
+        {
+            return Array.Empty<TItem>();
+        }
+
+        var results = new List<TItem>(mainCount + addCount);
+        VisitTreeRange(_mainTree, range, lowerBound, upperBound, results.Add);
+        var removedCount = GetRangeCount(_removeTree, range, lowerBound, upperBound);
+        if (removedCount > 0)
+        {
+            RemoveRangeValues(results, range, lowerBound, upperBound, removedCount);
+        }
+
+        VisitTreeRange(_addTree, range, lowerBound, upperBound, results.Add);
+        if (_itemComparer is not null)
+        {
+            results.Sort(_itemComparer);
+        }
+
+        return results;
+    }
+
     private static int GetCount(
         AdaptiveRadixTree<TItem> tree,
         ReadOnlySpan<byte> key,
         bool includeDescendants)
         => includeDescendants ? tree.CountByPrefix(key) : tree.CountExact(key);
+
+    private static int GetRangeCount(
+        AdaptiveRadixTree<TItem> tree,
+        RadixKeyRange<TKey> range,
+        ReadOnlySpan<byte> lowerBound,
+        ReadOnlySpan<byte> upperBound)
+        => tree.CountInRange(
+            lowerBound,
+            range.HasLowerBound,
+            range.IncludeLowerBound,
+            upperBound,
+            range.HasUpperBound,
+            range.IncludeUpperBound);
+
+    private static int VisitTreeRange(
+        AdaptiveRadixTree<TItem> tree,
+        RadixKeyRange<TKey> range,
+        ReadOnlySpan<byte> lowerBound,
+        ReadOnlySpan<byte> upperBound,
+        Action<TItem> visitor)
+        => tree.VisitInRange(
+            lowerBound,
+            range.HasLowerBound,
+            range.IncludeLowerBound,
+            upperBound,
+            range.HasUpperBound,
+            range.IncludeUpperBound,
+            visitor);
 
     private void RemoveMatchingValues(
         List<TItem> values,
@@ -647,6 +828,56 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
     {
         var removals = new List<TItem>(removedCount);
         _removeTree.AddMatchingValues(key, includeDescendants, removals);
+        if (removedCount < 16)
+        {
+            foreach (var removed in removals)
+            {
+                TryRemoveFirstMatch(values, removed);
+            }
+
+            return;
+        }
+
+        var removalCounts = new RadixValueMultiset<TItem>(
+            _itemEqualityComparer,
+            removedCount);
+        foreach (var removed in removals)
+        {
+            removalCounts.Add(removed);
+        }
+
+        var writeIndex = 0;
+        for (var readIndex = 0; readIndex < values.Count; readIndex++)
+        {
+            var value = values[readIndex];
+            if (removalCounts.TryTake(value))
+            {
+                continue;
+            }
+
+            if (writeIndex != readIndex)
+            {
+                values[writeIndex] = value;
+            }
+
+            writeIndex++;
+        }
+
+        if (writeIndex < values.Count)
+        {
+            values.RemoveRange(writeIndex, values.Count - writeIndex);
+        }
+    }
+
+    private void RemoveRangeValues(
+        List<TItem> values,
+        RadixKeyRange<TKey> range,
+        ReadOnlySpan<byte> lowerBound,
+        ReadOnlySpan<byte> upperBound,
+        int removedCount)
+    {
+        var removals = new List<TItem>(removedCount);
+        VisitTreeRange(_removeTree, range, lowerBound, upperBound, removals.Add);
         if (removedCount < 16)
         {
             foreach (var removed in removals)
@@ -726,6 +957,21 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         }
     }
 
+    private static void ValidateEncodedRange(
+        RadixKeyRange<TKey> range,
+        ReadOnlySpan<byte> lowerBound,
+        ReadOnlySpan<byte> upperBound)
+    {
+        if (range.HasLowerBound
+            && range.HasUpperBound
+            && lowerBound.SequenceCompareTo(upperBound) > 0)
+        {
+            throw new ArgumentException(
+                "The encoded lower bound must not be greater than the encoded upper bound.",
+                nameof(range));
+        }
+    }
+
     private int VisitVisible(
         ReadOnlySpan<byte> key,
         bool includeDescendants,
@@ -741,6 +987,41 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
             }
 
             snapshot = FindSnapshotCore(key, includeDescendants);
+        }
+        finally
+        {
+            _lock.ExitReadLock();
+        }
+
+        foreach (var item in snapshot)
+        {
+            visitor(item);
+        }
+
+        return snapshot.Count;
+    }
+
+    private int VisitVisibleRange(
+        RadixKeyRange<TKey> range,
+        ReadOnlySpan<byte> lowerBound,
+        ReadOnlySpan<byte> upperBound,
+        Action<TItem> visitor)
+    {
+        IReadOnlyList<TItem>? snapshot = null;
+        _lock.EnterReadLock();
+        try
+        {
+            if (_mutationMode == RadixIndexMutationMode.Direct && _itemComparer is null)
+            {
+                return VisitTreeRange(
+                    _mainTree,
+                    range,
+                    lowerBound,
+                    upperBound,
+                    visitor);
+            }
+
+            snapshot = FindRangeSnapshotCore(range, lowerBound, upperBound);
         }
         finally
         {

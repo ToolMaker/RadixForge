@@ -49,6 +49,32 @@ The harness covers:
 - 10,000 physical keys sharing one property value;
 - reverse-ordered tombstone removal and compaction.
 
+The experimental range groups compare RadixForge order-statistic counts and
+bounded visitors with the current full `SortedDictionary` scan, a
+binary-bounded `SortedList`, `SortedSet.GetViewBetween`, and a packed sorted
+array. Validate adapters before timing:
+
+```powershell
+dotnet run -c Release --project `
+  RadixForge.Benchmarks -- `
+  --validate-ranges
+
+dotnet run -c Release --project `
+  RadixForge.Benchmarks -- `
+  --filter "*Range*Benchmarks*"
+```
+
+For retained memory, run each range implementation in a fresh process:
+
+```powershell
+dotnet run -c Release --project `
+  RadixForge.Benchmarks -- `
+  --range-memory radix-forge-direct
+```
+
+Other accepted names are `sorted-dictionary`, `sorted-list`, `sorted-set`,
+and `packed-array`.
+
 Run the final production visitor measurements:
 
 ```powershell

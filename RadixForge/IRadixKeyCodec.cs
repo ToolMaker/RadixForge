@@ -6,8 +6,10 @@ namespace RadixForge;
 /// </summary>
 /// <remarks>
 /// Equal keys must produce identical bytes. To use prefix operations, the codec
-/// must also preserve the prefix relationship relevant to the caller. Codecs are
-/// shared by concurrent operations and must therefore be thread-safe.
+/// must also preserve the prefix relationship relevant to the caller. To use range
+/// operations, lexicographically comparing encoded bytes must produce the desired
+/// key ordering. Codecs are shared by concurrent operations and must therefore be
+/// thread-safe.
 /// </remarks>
 /// <typeparam name="TKey">The source key type.</typeparam>
 public interface IRadixKeyCodec<in TKey>
