@@ -2,7 +2,7 @@
 
 All notable changes to this package are documented here.
 
-## 0.2.0 - 2026-08-22
+## 1.0.0 - 2026-08-23
 
 ### Added
 
@@ -22,6 +22,7 @@ All notable changes to this package are documented here.
   defines range order.
 - Package documentation and clean-consumer validation now include ordered
   range queries.
+- The package is now released under a stable semantic-versioning contract.
 
 ## 0.1.0-preview.1 - 2026-08-22
 
