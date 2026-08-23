@@ -1,16 +1,20 @@
 # RadixForge
 
-**A concurrent, mutable, multi-value adaptive radix index for .NET 10.**
+**Concurrent, mutable, performance-oriented secondary indexes for .NET 10.**
 
-RadixForge turns strings, integers, bytes, and domain keys into a compact
-byte-oriented search tree for fast exact, prefix, and ordered range lookup. The name combines
-*radix*—the branching alphabet used by the index—with *forge*—the focus on a
-practical, production-engineered collection.
+RadixForge provides two complementary in-memory index families:
 
-This is a .NET 10 library for fast exact, prefix, and ordered range indexing over strings,
-integers, raw bytes, and custom key types. It combines a path-compressed
-adaptive radix tree with production features that lightweight prefix maps
-usually omit:
+- `RadixIndex<TKey,TItem>` for exact, starts-with, and ordered range lookup;
+- `AdaptiveGramIndex<TItem>` for exact ordinal contains/substring lookup.
+
+The name combines *radix*—the branching alphabet behind the original index—with
+*forge*—the focus on practical, production-engineered collections.
+
+The radix index turns strings, integers, bytes, and domain keys into a compact
+byte-oriented search tree. The substring index packs UTF-16 trigrams into
+48-bit keys and adapts each posting between a sorted array and a managed bitmap.
+Together they provide production features that lightweight lookup maps usually
+omit:
 
 - multiple values and duplicate values under one key;
 - concurrent readers and writers;
@@ -21,10 +25,13 @@ usually omit:
 - stable snapshot results and lock-held lazy enumeration;
 - direct and compactable buffered mutation modes;
 - canonical codecs for ordinal strings and fixed-width integers;
-- a public codec contract for application-specific keys.
+- a public codec contract for application-specific keys;
+- verified ordinal substring search without tokenization or external dependencies;
+- result limits, cancellation, and broad-query scan fallback;
+- mutable substring overlays with bounded automatic compaction.
 
-The package is an in-memory secondary index, not a full-text search engine and
-not a replacement for every .NET collection.
+The package is an in-memory secondary-index library, not a ranked or linguistic
+full-text engine and not a replacement for every .NET collection.
 
 ## Quick start
 
@@ -48,6 +55,23 @@ names.VisitByPrefix("Er", person => totalIds += person.Id);
 public sealed record Person(int Id, string Name);
 ```
 
+Literal substring search uses stable item identifiers and one searchable string
+per item:
+
+```csharp
+using var descriptions = new AdaptiveGramIndex<int>();
+
+descriptions.Upsert(101, "High-performance in-memory indexes");
+descriptions.Upsert(102, "A compact radix tree");
+descriptions.Compact();
+
+IReadOnlyList<int> matches = descriptions.FindContaining("memory"); // [101]
+int count = descriptions.CountContaining("index");
+
+descriptions.Upsert(101, "Updated searchable text");
+descriptions.Remove(102);
+```
+
 The package targets .NET 10 only:
 
 ```powershell
@@ -62,6 +86,7 @@ Start with the guide that matches what you are building:
 |---|---|
 | New user | [Installation, first index, and core concepts](docs/getting-started.md) |
 | Application developer | [String prefixes, autocomplete, commands, and routes](docs/string-search.md) |
+| Literal text-search developer | [Ordinal contains and substring indexing](docs/substring-search.md) |
 | Database or domain developer | [Mutable multi-value secondary indexes](docs/secondary-indexes.md) |
 | Systems developer | [Integer partitions, bytes, and binary key spaces](docs/numeric-and-binary-keys.md) |
 | Query/index developer | [Ordered range counts, snapshots, and visitors](docs/range-search.md) |
@@ -88,18 +113,25 @@ The index is particularly suited to database-like secondary indexes, command
 or route lookup, symbol tables, autocomplete candidate retrieval, hierarchical
 byte keys, and high-byte numeric partitions.
 
+Use `AdaptiveGramIndex<TItem>` when a collection is large enough that repeated
+ordinal `string.Contains` scans dominate query time. It is designed for literal
+property values, filenames, identifiers, descriptions, logs, and other text
+where ranking and linguistic analysis are not required.
+
 Choose a different structure when:
 
 - lookup is exact-only and one value belongs to each key: use `Dictionary` or
   `FrozenDictionary`;
 - data is immutable and range scans dominate: a packed sorted representation
   can provide lower memory and faster read-only traversal;
-- queries require contains, fuzzy matching, tokenization, stemming, ranking,
-  wildcards, or linguistic collation: use a search engine;
+- queries require fuzzy matching, tokenization, stemming, ranking, wildcards,
+  or linguistic collation: use a search engine;
 - the codec cannot encode keys so lexicographic byte order matches the desired
   application order: use another ordered structure or write an order-preserving codec.
 
 ## Measured performance
+
+### Radix exact and prefix index
 
 The following results use 50,000 distinct ordinal string keys with one `int`
 per key on .NET 10.0.9. They compare the production `RadixIndex` API with the
@@ -123,6 +155,24 @@ control. The production feature layers also make the radix slower than the
 minimal architecture prototype, which is why both sets of numbers remain in
 the repository.
 
+### Adaptive ordinal substring index
+
+On a separate 100,000-string .NET 10.0.9 workload, the production
+`CountContaining` path measured:
+
+| Query shape | Adaptive grams | Direct ordinal scan | Relative time |
+|---|---:|---:|---:|
+| Rare literal | **4.21 µs** | 953.27 µs | **0.4%** |
+| 1% matches | **27.25 µs** | 678.56 µs | **4.0%** |
+| 10% matches | **98.83 µs** | 735.55 µs | **13%** |
+| Two UTF-16 code units | 600.3 µs | **592.2 µs** | 101% |
+
+Needles shorter than three UTF-16 code units deliberately scan. Dense trigram
+candidates also fall back to a scan rather than paying for an unhelpful posting
+intersection. Candidate verification always uses
+`StringComparison.Ordinal`, so the index does not trade correctness for speed.
+See [the complete substring benchmark record](SUBSTRING-INDEX-BENCHMARKS.md).
+
 These measurements are not universal promises. Key distribution, result size,
 codec cost, value multiplicity, mutation pattern, CPU, runtime, and query API
 all matter. See [PRODUCTION-BENCHMARKS.md](PRODUCTION-BENCHMARKS.md) for the
@@ -133,8 +183,13 @@ Ordered range queries are part of the production API; see
 is documented in [RANGE-INDEX-POC.md](RANGE-INDEX-POC.md), and the
 production-shaped InterfaceDB selection work is in
 [INTERFACEDB-RANGE-MANAGER-POC.md](INTERFACEDB-RANGE-MANAGER-POC.md).
+The contains-index architecture and package benchmark are documented in
+[SUBSTRING-INDEX-BENCHMARKS.md](SUBSTRING-INDEX-BENCHMARKS.md).
 
 ## Architecture
+
+`RadixIndex` and `AdaptiveGramIndex` share lifecycle goals but use different
+structures for different query shapes.
 
 Keys are encoded into canonical bytes and stored in one path-compressed
 adaptive radix tree. A node stores a shared byte segment instead of one object
@@ -165,6 +220,12 @@ Typical costs are:
 | Prefix count | encoded prefix length |
 | Prefix visit/snapshot | prefix length plus visited values/nodes |
 | Add/remove | encoded key length plus local child/value maintenance |
+
+The substring index instead builds immutable trigram posting segments. Sparse
+grams use sorted local document slots; dense grams use managed bitmap words.
+Pending upserts and tombstones form a bounded overlay until compaction. See the
+[substring architecture guide](docs/substring-search.md) for its query and
+mutation flow.
 
 ## Built-in key codecs
 
@@ -355,8 +416,8 @@ enumerator is active.
 
 The release gate includes:
 
-- 96 correctness, differential, stress, Unicode, long-key, codec, adaptive
-  child-shape, mutation, snapshot, disposal, and concurrency tests;
+- 137 correctness, differential, stress, Unicode, long-key, codec, adaptive
+  child-shape, substring, mutation, snapshot, disposal, and concurrency tests;
 - full .NET 10 analyzers with warnings treated as errors;
 - tracked public API, XML documentation, deterministic builds, symbols, and
   package validation;

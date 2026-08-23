@@ -35,6 +35,12 @@ internal static class Program
             return;
         }
 
+        if (args.Length > 0 && string.Equals(args[0], "--validate-grams", StringComparison.Ordinal))
+        {
+            AdaptiveGramIndexBenchmarkValidator.Run();
+            return;
+        }
+
         if (args.Length > 0 && string.Equals(args[0], "--prototype-memory", StringComparison.Ordinal))
         {
             PrototypeRetainedMemoryProbe.Run(args.Skip(1).FirstOrDefault() ?? "all");

@@ -3,6 +3,9 @@
 This project provides repeatable production, competitor, and architecture
 prototype measurements for `RadixIndex<TKey,TItem>`.
 
+It also contains the production `AdaptiveGramIndex<TItem>` contains-query
+comparison and correctness validator.
+
 ## Correctness Gate
 
 Run the complete Release gate before recording performance:
@@ -48,6 +51,29 @@ The harness covers:
 - complete property-value replacement;
 - 10,000 physical keys sharing one property value;
 - reverse-ordered tombstone removal and compaction.
+
+## Adaptive substring index
+
+Validate production contains semantics before timing:
+
+```powershell
+dotnet run -c Release --project `
+  RadixForge.Benchmarks -- `
+  --validate-grams
+```
+
+Compare compacted `CountContaining` queries with direct ordinal scans over
+100,000 strings:
+
+```powershell
+dotnet run -c Release --project `
+  RadixForge.Benchmarks -- `
+  --filter "*AdaptiveGramIndexBenchmarks*"
+```
+
+The matrix includes a rare literal, 1% and 10% cardinality, a universal broad
+literal, and a two-code-unit scan fallback. Results are recorded in
+[`SUBSTRING-INDEX-BENCHMARKS.md`](../SUBSTRING-INDEX-BENCHMARKS.md).
 
 The experimental range groups compare RadixForge order-statistic counts and
 bounded visitors with the current full `SortedDictionary` scan, a

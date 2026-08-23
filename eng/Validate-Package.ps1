@@ -67,6 +67,18 @@ if (numbers.CountInRange(range) != 2
     throw new InvalidOperationException("Ordered range lookup failed.");
 }
 
+using var contains = new AdaptiveGramIndex<int>();
+contains.Upsert(1, "literal substring search");
+contains.Upsert(2, "adaptive radix prefix search");
+contains.Compact();
+
+if (!contains.FindContaining("substring").SequenceEqual([1])
+    || contains.CountContaining("search") != 2
+    || contains.AnyContaining("missing"))
+{
+    throw new InvalidOperationException("Adaptive substring lookup failed.");
+}
+
 Console.WriteLine("RadixForge package smoke test passed.");
 '@
     [System.IO.File]::WriteAllText($programPath, $program)

@@ -1,4 +1,22 @@
-# Public Preview Release Checklist
+# Release checklist
+
+## Version 1.1.0 adaptive substring index
+
+- [x] Add the generic production `AdaptiveGramIndex<TItem>` API.
+- [x] Preserve exact ordinal UTF-16 semantics with runtime candidate verification.
+- [x] Add adaptive sparse/bitmap postings and broad-query scan fallback.
+- [x] Add mutable overlays, tombstones, automatic compaction, and explicit compaction.
+- [x] Add result limits, cancellation, visitors, and concurrent access.
+- [x] Add randomized, Unicode, mutation, capacity, disposal, and concurrency tests.
+- [x] Add a production benchmark matrix and independent benchmark validator.
+- [x] Add the validator to CI and NuGet publication gates.
+- [x] Update XML docs, package metadata, README, guides, and changelog.
+- [x] Pack and validate `RadixForge.1.1.0` from a clean consumer.
+- [ ] Push the feature branch and merge it to `main`.
+- [ ] Publish GitHub release/tag `v1.1.0` to trigger trusted NuGet publishing.
+- [ ] Install `RadixForge 1.1.0` from NuGet.org and run the consumer smoke test.
+
+## Historical first-release gate
 
 ## Engineering gate
 

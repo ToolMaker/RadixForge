@@ -1,6 +1,51 @@
 #nullable enable
+const RadixForge.AdaptiveGramIndex<TItem>.IndexedGramLength = 3 -> int
+const RadixForge.AdaptiveGramIndexOptions.DefaultAutomaticCompactionThreshold = 4096 -> int
+const RadixForge.AdaptiveGramIndexOptions.DefaultScanFallbackRatio = 0.65 -> double
 const RadixForge.RadixIndexOptions.DefaultAutomaticCompactionThreshold = 4096 -> int
+override RadixForge.AdaptiveGramIndexCompactionResult.GetHashCode() -> int
 override RadixForge.RadixIndexCompactionResult.GetHashCode() -> int
+RadixForge.AdaptiveGramIndex<TItem>
+RadixForge.AdaptiveGramIndex<TItem>.AdaptiveGramIndex(RadixForge.AdaptiveGramIndexOptions? options = null, System.Collections.Generic.IEqualityComparer<TItem>? itemEqualityComparer = null) -> void
+RadixForge.AdaptiveGramIndex<TItem>.AnyContaining(string! substring, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+RadixForge.AdaptiveGramIndex<TItem>.AutomaticCompactionThreshold.get -> int
+RadixForge.AdaptiveGramIndex<TItem>.Clear() -> void
+RadixForge.AdaptiveGramIndex<TItem>.Compact() -> RadixForge.AdaptiveGramIndexCompactionResult
+RadixForge.AdaptiveGramIndex<TItem>.Count.get -> int
+RadixForge.AdaptiveGramIndex<TItem>.CountContaining(string! substring, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> int
+RadixForge.AdaptiveGramIndex<TItem>.Dispose() -> void
+RadixForge.AdaptiveGramIndex<TItem>.FindContaining(string! substring, int maxResults = 2147483647, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<TItem>!
+RadixForge.AdaptiveGramIndex<TItem>.ItemEqualityComparer.get -> System.Collections.Generic.IEqualityComparer<TItem>!
+RadixForge.AdaptiveGramIndex<TItem>.PendingAdditionCount.get -> int
+RadixForge.AdaptiveGramIndex<TItem>.PendingMutationCount.get -> int
+RadixForge.AdaptiveGramIndex<TItem>.PendingRemovalCount.get -> int
+RadixForge.AdaptiveGramIndex<TItem>.Remove(TItem item) -> bool
+RadixForge.AdaptiveGramIndex<TItem>.ScanFallbackRatio.get -> double
+RadixForge.AdaptiveGramIndex<TItem>.TryAdd(TItem item, string! text) -> bool
+RadixForge.AdaptiveGramIndex<TItem>.TryGetText(TItem item, out string? text) -> bool
+RadixForge.AdaptiveGramIndex<TItem>.Upsert(TItem item, string! text) -> bool
+RadixForge.AdaptiveGramIndex<TItem>.UpsertRange(System.Collections.Generic.IEnumerable<(TItem Item, string! Text)>! entries) -> int
+RadixForge.AdaptiveGramIndex<TItem>.UpsertRange(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<TItem, string!>>! entries) -> int
+RadixForge.AdaptiveGramIndex<TItem>.VisitContaining(string! substring, System.Action<TItem>! visitor, int maxResults = 2147483647, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> int
+RadixForge.AdaptiveGramIndexCompactionResult
+RadixForge.AdaptiveGramIndexCompactionResult.AdaptiveGramIndexCompactionResult() -> void
+RadixForge.AdaptiveGramIndexCompactionResult.AdaptiveGramIndexCompactionResult(int AddedCount, int UpdatedCount, int RemovedCount, int IndexedCount) -> void
+RadixForge.AdaptiveGramIndexCompactionResult.AddedCount.get -> int
+RadixForge.AdaptiveGramIndexCompactionResult.AddedCount.init -> void
+RadixForge.AdaptiveGramIndexCompactionResult.Deconstruct(out int AddedCount, out int UpdatedCount, out int RemovedCount, out int IndexedCount) -> void
+RadixForge.AdaptiveGramIndexCompactionResult.Equals(RadixForge.AdaptiveGramIndexCompactionResult other) -> bool
+RadixForge.AdaptiveGramIndexCompactionResult.IndexedCount.get -> int
+RadixForge.AdaptiveGramIndexCompactionResult.IndexedCount.init -> void
+RadixForge.AdaptiveGramIndexCompactionResult.RemovedCount.get -> int
+RadixForge.AdaptiveGramIndexCompactionResult.RemovedCount.init -> void
+RadixForge.AdaptiveGramIndexCompactionResult.UpdatedCount.get -> int
+RadixForge.AdaptiveGramIndexCompactionResult.UpdatedCount.init -> void
+RadixForge.AdaptiveGramIndexOptions
+RadixForge.AdaptiveGramIndexOptions.AdaptiveGramIndexOptions() -> void
+RadixForge.AdaptiveGramIndexOptions.AutomaticCompactionThreshold.get -> int
+RadixForge.AdaptiveGramIndexOptions.AutomaticCompactionThreshold.init -> void
+RadixForge.AdaptiveGramIndexOptions.ScanFallbackRatio.get -> double
+RadixForge.AdaptiveGramIndexOptions.ScanFallbackRatio.init -> void
 RadixForge.IRadixKeyCodec<TKey>
 RadixForge.IRadixKeyCodec<TKey>.Encode(TKey key, System.Span<byte> destination) -> int
 RadixForge.IRadixKeyCodec<TKey>.GetEncodedLength(TKey key) -> int
@@ -63,6 +108,9 @@ RadixForge.RadixIndexOptions.MutationMode.get -> RadixForge.RadixIndexMutationMo
 RadixForge.RadixIndexOptions.MutationMode.init -> void
 RadixForge.RadixIndexOptions.RadixIndexOptions() -> void
 RadixForge.RadixKeyCodecs
+static RadixForge.AdaptiveGramIndexCompactionResult.operator !=(RadixForge.AdaptiveGramIndexCompactionResult left, RadixForge.AdaptiveGramIndexCompactionResult right) -> bool
+static RadixForge.AdaptiveGramIndexCompactionResult.operator ==(RadixForge.AdaptiveGramIndexCompactionResult left, RadixForge.AdaptiveGramIndexCompactionResult right) -> bool
+static RadixForge.AdaptiveGramIndexOptions.Default.get -> RadixForge.AdaptiveGramIndexOptions!
 static RadixForge.RadixIndexCompactionResult.operator !=(RadixForge.RadixIndexCompactionResult left, RadixForge.RadixIndexCompactionResult right) -> bool
 static RadixForge.RadixIndexCompactionResult.operator ==(RadixForge.RadixIndexCompactionResult left, RadixForge.RadixIndexCompactionResult right) -> bool
 static RadixForge.RadixIndexOptions.Default.get -> RadixForge.RadixIndexOptions!
@@ -89,5 +137,7 @@ static RadixForge.RadixKeyRange<TKey>.operator !=(RadixForge.RadixKeyRange<TKey>
 static RadixForge.RadixKeyRange<TKey>.operator ==(RadixForge.RadixKeyRange<TKey> left, RadixForge.RadixKeyRange<TKey> right) -> bool
 override RadixForge.RadixKeyRange<TKey>.Equals(object? obj) -> bool
 override RadixForge.RadixKeyRange<TKey>.GetHashCode() -> int
+~override RadixForge.AdaptiveGramIndexCompactionResult.Equals(object obj) -> bool
+~override RadixForge.AdaptiveGramIndexCompactionResult.ToString() -> string
 ~override RadixForge.RadixIndexCompactionResult.Equals(object obj) -> bool
 ~override RadixForge.RadixIndexCompactionResult.ToString() -> string

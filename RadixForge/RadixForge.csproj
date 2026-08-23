@@ -7,18 +7,18 @@
     <Authors>AgileCoding</Authors>
     <Copyright>Copyright © 2026 AgileCoding</Copyright>
     <Product>RadixForge</Product>
-    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionPrefix>1.1.0</VersionPrefix>
     <AssemblyName>RadixForge</AssemblyName>
     <RootNamespace>RadixForge</RootNamespace>
-    <Description>Concurrent mutable multi-value adaptive radix index for exact, prefix, and ordered range lookup over strings, integers, bytes, and custom canonical key codecs.</Description>
+    <Description>Concurrent in-memory adaptive radix and substring indexes for exact, prefix, ordered range, and ordinal contains lookup on .NET 10.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/ToolMaker/RadixForge</PackageProjectUrl>
     <RepositoryUrl>https://github.com/ToolMaker/RadixForge.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <PackageTags>index;radix-tree;adaptive-radix-tree;trie;prefix-search;range-index;multi-value;in-memory;net10</PackageTags>
-    <PackageReleaseNotes>First stable release of the concurrent adaptive radix index, including exact, prefix, and ordered range queries.</PackageReleaseNotes>
+    <PackageTags>index;radix-tree;adaptive-radix-tree;trie;prefix-search;range-index;substring-search;contains;trigram;multi-value;in-memory;net10</PackageTags>
+    <PackageReleaseNotes>Adds AdaptiveGramIndex for concurrent mutable ordinal substring search using packed UTF-16 trigrams, adaptive postings, verified candidates, bounded mutation overlays, and scan fallback.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>

@@ -10,6 +10,9 @@ dotnet add package RadixForge
 
 The package includes XML documentation and symbols.
 
+Choose `RadixIndex<TKey,TItem>` for exact, prefix, and ordered range queries.
+Choose `AdaptiveGramIndex<TItem>` for literal ordinal contains queries.
+
 ## Your first index
 
 Choose a key codec when constructing the index. The codec defines equality,
@@ -77,6 +80,7 @@ a separate normalized search key or use a search engine.
 ## Next steps
 
 - [String search patterns](string-search.md)
+- [Literal substring search](substring-search.md)
 - [Multi-value secondary indexes](secondary-indexes.md)
 - [Query API and concurrency choices](concurrency-and-query-shapes.md)
 - [API cheat sheet](api-cheat-sheet.md)

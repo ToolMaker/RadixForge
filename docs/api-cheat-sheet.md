@@ -90,3 +90,35 @@ Int32 / UInt32           Int64 / UInt64
 
 See the XML documentation in the package for method-level contracts and the
 other guides in this directory for complete scenarios.
+
+## Adaptive substring index
+
+```csharp
+new AdaptiveGramIndex<TItem>(
+    AdaptiveGramIndexOptions? options = null,
+    IEqualityComparer<TItem>? itemEqualityComparer = null);
+
+bool TryAdd(TItem item, string text);
+bool Upsert(TItem item, string text);
+int UpsertRange(IEnumerable<(TItem Item, string Text)> entries);
+bool Remove(TItem item);
+bool TryGetText(TItem item, out string? text);
+
+IReadOnlyList<TItem> FindContaining(
+    string substring,
+    int maxResults = int.MaxValue,
+    CancellationToken cancellationToken = default);
+int CountContaining(string substring, CancellationToken cancellationToken = default);
+bool AnyContaining(string substring, CancellationToken cancellationToken = default);
+int VisitContaining(
+    string substring,
+    Action<TItem> visitor,
+    int maxResults = int.MaxValue,
+    CancellationToken cancellationToken = default);
+
+AdaptiveGramIndexCompactionResult Compact();
+void Clear();
+```
+
+The substring index uses `StringComparison.Ordinal`, indexes three UTF-16 code
+units per gram, scans shorter needles, and verifies every candidate.

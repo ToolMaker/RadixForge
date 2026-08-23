@@ -64,6 +64,32 @@ For large systems, consider indexing stable record IDs instead of full objects.
 That makes object ownership explicit and can reduce unintended lifetime
 retention.
 
+## Adding a contains index
+
+Use a separate adaptive gram index when a string property needs literal
+contains lookup as well as exact or prefix lookup:
+
+```csharp
+using var namesByPrefix = new RadixIndex<string, int>(
+    RadixKeyCodecs.Utf16Ordinal);
+using var namesBySubstring = new AdaptiveGramIndex<int>();
+
+namesByPrefix.Add(person.Name, person.Id);
+namesBySubstring.Upsert(person.Id, person.Name);
+```
+
+An update removes and adds the radix key, but simply upserts the gram index:
+
+```csharp
+namesByPrefix.Remove(oldName, person.Id);
+namesByPrefix.Add(newName, person.Id);
+namesBySubstring.Upsert(person.Id, newName);
+```
+
+The owning store remains responsible for keeping both indexes consistent with
+the persisted record. See [literal substring search](substring-search.md) for
+compaction, query limits, and InterfaceDB-style ID resolution.
+
 ## Equality and duplicates
 
 The item equality comparer controls removal and buffered tombstone matching.

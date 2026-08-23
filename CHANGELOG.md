@@ -2,6 +2,32 @@
 
 All notable changes to this package are documented here.
 
+## 1.1.0 - 2026-08-23
+
+### Added
+
+- `AdaptiveGramIndex<TItem>` for concurrent mutable literal ordinal substring
+  search over one string per stable item.
+- Packed 48-bit UTF-16 trigram keys with adaptive sorted-array and managed
+  bitmap postings.
+- Candidate verification with `StringComparison.Ordinal`, preserving nulls,
+  combining characters, surrogate pairs, and unpaired surrogates.
+- `FindContaining`, `CountContaining`, `AnyContaining`, and low-allocation
+  `VisitContaining` query shapes with result limits and cancellation.
+- `TryAdd`, `Upsert`, batch upsert, removal, text lookup, pending-state
+  counters, explicit compaction, and bounded automatic compaction.
+- Direct scan fallback for sub-trigram needles and dense candidate sets.
+- Randomized differential, Unicode, mutation, compaction, capacity,
+  cancellation, disposal, and concurrent reader/writer tests.
+- Production BenchmarkDotNet comparison and an independent benchmark adapter
+  validator in the CI and publication gates.
+
+### Changed
+
+- Package documentation now distinguishes radix exact/prefix/range lookup from
+  adaptive literal substring lookup.
+- Package metadata and clean-consumer validation cover the new index family.
+
 ## 1.0.0 - 2026-08-23
 
 ### Added

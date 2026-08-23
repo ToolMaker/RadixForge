@@ -1,7 +1,7 @@
 # Performance and collection selection
 
-RadixForge is designed for mutable exact-plus-prefix indexing. It should not be
-presented as a universally faster dictionary.
+RadixForge provides focused exact/prefix/range and literal-substring indexes.
+Neither should be presented as a universally faster collection.
 
 ## Measured position
 
@@ -30,14 +30,22 @@ mutation results, methodology, and caveats.
 - typed numeric, byte, or custom key encodings are useful;
 - one collection must support concurrent readers and writers.
 
+Choose `AdaptiveGramIndex<TItem>` when:
+
+- the query is literal ordinal `string.Contains`;
+- the collection is large enough that repeated scans are material;
+- one stable item identifier maps to one searchable string;
+- mutations can be absorbed by a bounded overlay and periodic compaction;
+- exact candidate verification, cancellation, and result limits matter.
+
 ## Choose another structure when
 
 - **Exact-only, one value per key:** `Dictionary` or `FrozenDictionary`.
 - **Immutable sorted data and range scans:** a sorted array or tree designed
   around range bounds.
 - **Arbitrary numeric intervals:** a range/B-tree-oriented index.
-- **Contains, fuzzy, tokenized, ranked, or linguistic queries:** a search
-  engine.
+- **Literal ordinal contains:** `AdaptiveGramIndex<TItem>`.
+- **Fuzzy, tokenized, ranked, or linguistic queries:** a search engine.
 - **Tiny datasets:** a list scan may be simpler and fast enough.
 
 ## Benchmark your workload
@@ -47,3 +55,7 @@ frequency, codec cost, mutation rate, query API, CPU, and runtime version all
 affect the result. Use the included `RadixForge.Benchmarks` project as a
 starting point, but add representative application data before making a final
 architecture decision.
+
+Substring performance additionally depends on string length, trigram entropy,
+needle length, candidate density, and pending-overlay size. See the
+[substring benchmark record](../SUBSTRING-INDEX-BENCHMARKS.md).

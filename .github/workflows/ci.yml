@@ -42,6 +42,9 @@ jobs:
       - name: Validate architecture prototypes
         run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-prototypes
 
+      - name: Validate adaptive gram index
+        run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-grams
+
       - name: Pack
         run: dotnet pack RadixForge/RadixForge.csproj --configuration Release --no-build --output artifacts/packages
 
