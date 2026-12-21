@@ -14,13 +14,21 @@
 - [x] Configure the [`nuget` environment](https://github.com/ToolMaker/RadixForge/settings/environments)
   before release. The deployment policy allows the `v1.2.0` tag only.
   Review tag creation and workflow edits before each release.
-- [ ] Check `NUGET_USER` and the NuGet.org trusted publishing policy for
+- [x] Check `NUGET_USER` and the NuGet.org trusted publishing policy for
   `ToolMaker/RadixForge`, workflow `publish-nuget.yml`, environment `nuget`.
   Confirm the owner can publish RadixForge and its symbols.
-- [ ] Merge the reviewed revision into `main` and verify CI.
-- [ ] Publish GitHub release `v1.2.0` to trigger trusted NuGet publishing.
-- [ ] Verify package and symbols on NuGet.org and repeat the consumer
+- [x] Merge the reviewed revision into `main` and verify CI.
+- [x] Publish GitHub release `v1.2.0` to trigger trusted NuGet publishing.
+- [x] Verify package and symbols on NuGet.org and repeat the consumer
   check using the public 1.2.0 package.
+
+[GitHub Actions](https://github.com/ToolMaker/RadixForge/actions/runs/50794742680)
+published [RadixForge 1.2.0](https://www.nuget.org/packages/RadixForge/1.2.0)
+from [`d25ce78`](https://github.com/ToolMaker/RadixForge/commit/d25ce78da5d877c82cfaa72a8d2a61604686c510).
+Two clean .NET 10 consumers installed and tested the package, one with
+the exact version and one with the latest stable version. The repository
+signature verified. All 20 packaged files and the debugger symbols matched
+the release artifacts byte for byte.
 
 ### Release workflow
 
