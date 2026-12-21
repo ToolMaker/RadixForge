@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace RadixForge;
 
 internal sealed class RadixValueMultiset<TItem>
@@ -16,8 +18,8 @@ internal sealed class RadixValueMultiset<TItem>
     public void Add(TItem value)
     {
         var key = new RadixValueKey<TItem>(value);
-        _counts.TryGetValue(key, out var count);
-        _counts[key] = count + 1;
+        ref var count = ref CollectionsMarshal.GetValueRefOrAddDefault(_counts, key, out _);
+        count++;
     }
 
     public int GetCount(TItem value)

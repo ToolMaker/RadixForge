@@ -74,11 +74,20 @@ public static class RadixKeyCodecs
         public int Encode(string key, Span<byte> destination)
         {
             ArgumentNullException.ThrowIfNull(key);
-            var normalized = OrdinalStringKeyNormalizer.Normalize(key, comparison);
-            var requiredLength = checked(normalized.Length * sizeof(char));
+            var requiredLength = checked(key.Length * sizeof(char));
             if (destination.Length < requiredLength)
             {
                 throw new ArgumentException("The destination is too short.", nameof(destination));
+            }
+
+            ReadOnlySpan<char> normalized = key;
+            if (comparison == StringComparison.OrdinalIgnoreCase)
+            {
+                // Folding preserves UTF-16 length. Use the destination itself
+                // as scratch, then convert the code units to big endian in place.
+                var units = MemoryMarshal.Cast<byte, char>(destination[..requiredLength]);
+                OrdinalStringKeyNormalizer.NormalizeInto(key, units);
+                normalized = units;
             }
 
             // Work on raw code units, including unpaired surrogates. The span overload
@@ -95,12 +104,12 @@ public static class RadixKeyCodecs
             else if (BitConverter.IsLittleEndian)
             {
                 BinaryPrimitives.ReverseEndianness(
-                    MemoryMarshal.Cast<char, ushort>(normalized.AsSpan()),
+                    MemoryMarshal.Cast<char, ushort>(normalized),
                     MemoryMarshal.Cast<byte, ushort>(destination[..requiredLength]));
             }
             else
             {
-                MemoryMarshal.AsBytes(normalized.AsSpan()).CopyTo(destination);
+                MemoryMarshal.AsBytes(normalized).CopyTo(destination);
             }
 
             return requiredLength;

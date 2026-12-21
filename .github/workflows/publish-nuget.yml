@@ -2,85 +2,159 @@ name: Publish NuGet
 
 on:
   release:
-    types:
-      - published
+    types: [published]
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  publish:
-    name: Validate and publish
-    runs-on: windows-latest
-    env:
-      CI: true
+  validate-solution:
+    uses: ./.github/workflows/ci.yml
+    with:
+      solution-only: true
 
+  pack:
+    name: Build and verify the library on a fresh runner
+    needs: validate-solution
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      version: ${{ steps.verify.outputs.version }}
+      commit: ${{ steps.verify.outputs.commit }}
+      package-hash: ${{ steps.verify.outputs.package-hash }}
+      symbols-hash: ${{ steps.verify.outputs.symbols-hash }}
     steps:
-      - name: Check out the release tag
-        uses: actions/checkout@v4
+      - name: Require a protected NuGet environment before publication can be scheduled
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A job referencing a missing environment could create it without protection.
+          $uri = "$env:GITHUB_API_URL/repos/$env:GITHUB_REPOSITORY/environments/nuget"
+          $environment = Invoke-RestMethod -Uri $uri -Headers @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = 'application/vnd.github+json'
+          } -SkipHttpErrorCheck -StatusCodeVariable status
+          if ($status -ne 200 -or ![StringComparer]::Ordinal.Equals($environment.name, 'nuget') -or
+              ('required_reviewers' -notin $environment.protection_rules.type -and
+               'branch_policy' -notin $environment.protection_rules.type)) {
+            throw 'Configure the nuget environment with required reviewers or a deployment branch/tag policy.'
+          }
+
+      - name: Check out the release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Install .NET 10 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
-      - name: Verify release tag matches package version
+      - name: Build only the library with locked dependencies
         shell: pwsh
         run: |
-          $versionOutput = @(dotnet msbuild RadixForge/RadixForge.csproj -getProperty:PackageVersion -nologo)
-          if ($LASTEXITCODE -ne 0 -or $versionOutput.Count -eq 0) {
-            throw 'Unable to determine the package version.'
-          }
+          dotnet restore RadixForge/RadixForge.csproj --locked-mode
+          if ($LASTEXITCODE) { throw 'Restore failed.' }
+          dotnet pack RadixForge/RadixForge.csproj -c Release --no-restore -o artifacts/packages
 
-          $version = $versionOutput[-1].Trim()
-          $expectedTag = "v$version"
-          $actualTag = "${{ github.event.release.tag_name }}"
-          if ($actualTag -cne $expectedTag) {
-            throw "Release tag '$actualTag' must equal '$expectedTag'."
-          }
-
-          "PACKAGE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-
-      - name: Restore
-        run: dotnet restore RadixForge.sln
-
-      - name: Verify formatting
-        run: dotnet format RadixForge.sln --verify-no-changes --no-restore
-
-      - name: Build
-        run: dotnet build RadixForge.sln --configuration Release --no-restore
-
-      - name: Test
-        run: dotnet test RadixForge.sln --configuration Release --no-build
-
-      - name: Validate competitor adapters
-        run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-competitors
-
-      - name: Validate architecture prototypes
-        run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-prototypes
-
-      - name: Validate adaptive gram index
-        run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-grams
-
-      - name: Pack
-        run: dotnet pack RadixForge/RadixForge.csproj --configuration Release --no-build --output artifacts/packages
-
-      - name: Validate package from a clean consumer
+      - name: Validate release identity, clean installation and file hashes
+        id: verify
         shell: pwsh
-        run: ./eng/Validate-Package.ps1 -PackageVersion $env:PACKAGE_VERSION
+        env:
+          ACTUAL_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $commit = git rev-parse HEAD
+          $ordinal = [StringComparer]::Ordinal
+          if ($LASTEXITCODE -or !$ordinal.Equals($commit, $env:GITHUB_SHA)) { throw 'Unexpected checkout.' }
+          $version = dotnet msbuild RadixForge/RadixForge.csproj -getProperty:PackageVersion -nologo
+          if ($LASTEXITCODE -or $version -isnot [string] -or !$ordinal.Equals($env:ACTUAL_TAG, "v$version")) {
+            throw 'Release tag must match the package version exactly.'
+          }
+          $package = Get-FileHash -Algorithm SHA256 -LiteralPath "artifacts/packages/RadixForge.$version.nupkg"
+          $symbols = Get-FileHash -Algorithm SHA256 -LiteralPath "artifacts/packages/RadixForge.$version.snupkg"
+          ./eng/Validate-Package.ps1 -PackageVersion $version -ExpectedCommit $commit
+          foreach ($file in $package, $symbols) {
+            $after = Get-FileHash -Algorithm SHA256 -LiteralPath $file.Path
+            if (!$ordinal.Equals($file.Hash, $after.Hash)) { throw 'Package changed during validation.' }
+          }
+          "version=$version", "commit=$commit", "package-hash=$($package.Hash)", "symbols-hash=$($symbols.Hash)" |
+            Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Transfer just the verified pair
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: radixforge-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/packages/RadixForge.${{ steps.verify.outputs.version }}.nupkg
+            artifacts/packages/RadixForge.${{ steps.verify.outputs.version }}.snupkg
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish the verified pair without running project code
+    needs: [validate-solution, pack]
+    runs-on: windows-latest
+    environment: nuget
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download by artifact ID from the current run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.pack.outputs.artifact-id }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: release
+
+      - name: Verify the release and both digests before requesting credentials
+        shell: pwsh
+        env:
+          ACTUAL_TAG: ${{ github.event.release.tag_name }}
+          PACKAGE_VERSION: ${{ needs.pack.outputs.version }}
+          EXPECTED_COMMIT: ${{ needs.pack.outputs.commit }}
+          PACKAGE_HASH: ${{ needs.pack.outputs.package-hash }}
+          SYMBOLS_HASH: ${{ needs.pack.outputs.symbols-hash }}
+          ARTIFACT_ID: ${{ needs.pack.outputs.artifact-id }}
+        run: |
+          $ordinal = [StringComparer]::Ordinal
+          $version = $env:PACKAGE_VERSION
+          if ($env:ARTIFACT_ID -notmatch '\A[0-9]+\z' -or !$ordinal.Equals($env:EXPECTED_COMMIT, $env:GITHUB_SHA) -or
+              $version -cnotmatch '\A[0-9]+(?:\.[0-9]+){2,3}(?:-[0-9A-Za-z.-]+)?\z' -or
+              !$ordinal.Equals($env:ACTUAL_TAG, "v$version")) {
+            throw 'Release identity mismatch.'
+          }
+          $expected = [Collections.Generic.Dictionary[string,string]]::new($ordinal)
+          $expected.Add("RadixForge.$version.nupkg", $env:PACKAGE_HASH)
+          $expected.Add("RadixForge.$version.snupkg", $env:SYMBOLS_HASH)
+          $files = @(Get-ChildItem -LiteralPath release -Force)
+          if ($files.Count -ne 2) { throw 'Expected exactly two artifacts.' }
+          foreach ($file in $files) {
+            if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+                !$expected.ContainsKey($file.Name) -or
+                !$ordinal.Equals((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash, $expected[$file.Name])) {
+              throw 'Release file name, type or digest mismatch.'
+            }
+          }
 
       - name: Sign in to NuGet.org with trusted publishing
         id: nuget-login
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
-          user: "${{ vars.NUGET_USER }}"
+          user: ${{ vars.NUGET_USER }}
 
-      - name: Publish package and symbols
+      - name: Publish package and matching symbols
         shell: pwsh
-        run: >-
-          dotnet nuget push
-          "artifacts/packages/RadixForge.$env:PACKAGE_VERSION.nupkg"
-          --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}"
-          --source https://api.nuget.org/v3/index.json
-          --skip-duplicate
+        env:
+          PACKAGE_VERSION: ${{ needs.pack.outputs.version }}
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) { throw 'NuGet login failed.' }
+          Write-Output "::add-mask::$env:NUGET_API_KEY"
+          dotnet nuget push "release/RadixForge.$env:PACKAGE_VERSION.nupkg" --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate

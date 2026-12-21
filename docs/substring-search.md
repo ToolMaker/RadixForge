@@ -100,8 +100,9 @@ dominates; apply other selective predicates before taking that complement.
 ## How candidate discovery works
 
 Each three-code-unit window uses three disjoint 16-bit fields in a `ulong`.
-Leaving a gap between the first two fields helps distribute common ASCII keys
-when a dictionary combines the two halves of the word.
+Equality uses all three fields. The key hashes both halves separately with
+the runtime's randomized seed. The same key type is used when a segment is
+built, cleared, copied or patched.
 
 ```text
 UTF-16 code unit 0    UTF-16 code unit 1    UTF-16 code unit 2
@@ -109,22 +110,27 @@ UTF-16 code unit 0    UTF-16 code unit 1    UTF-16 code unit 2
       bits 40–55            bits 16–31             bits 0–15
 ```
 
-For each distinct trigram, the immutable segment stores either:
+A posting lists the document slots that contain a trigram. Sparse postings
+use sorted arrays. Dense postings use a bitmap once it takes no more space.
+Trigrams unique to the same document can share one immutable posting. The
+builder separates them as soon as a second document contains one of them.
 
-- an ascending `int[]` for sparse document slots; or
-- a managed `ulong[]` bitmap when that uses no more memory than sparse IDs.
+A three-unit query can use a posting directly. For longer queries the planner
+selects up to 64 windows, including both ends. Beyond 64 windows it samples
+evenly across the needle. It deduplicates these windows in fixed local storage
+and starts with the smallest posting. It can skip ahead in a much longer
+sparse list or stop when a bitmap intersection becomes empty.
 
-A three-unit query can use the posting directly. A longer query deduplicates
-its grams and starts with the smallest posting. For sparse intersections it
-checks the two rarest grams first and can skip long posting lists when only
-a few candidates remain. The final ordinal text check still runs.
-Temporary arrays come from `ArrayPool<T>`.
+Every exact match must contain all sampled windows. Sampling can leave extra
+candidates, so the index checks the **entire** needle against the original
+text with ordinal comparison. This applies even if all samples are identical.
+There is no 64-character limit. If the needle exceeds the committed segment's
+length bound, the index can skip that segment and still search pending edits.
 
 An empty needle matches every visible value. One or two UTF-16 code units
 require a scan. For longer queries with a dense intersection, the query planner
-also scans; this avoids verifying candidates through a nearly universal
-bitmap. The default density crossover is 65% and can be tuned from measured
-application data:
+can scan the text directly. The default density crossover is 65%. Tune it
+using measurements from your application.
 
 ```csharp
 using var tuned = new AdaptiveGramIndex<int>(
@@ -163,10 +169,12 @@ indexing the target segment. It also considers posting diversity, key reuse
 and the runtime's most recent memory load estimate. This heuristic chooses
 between patching and rebuilding. It does not change when a build starts.
 
-A patch copies the text table and updates affected postings. It can reuse
-the item table when every key is the same reference. Deletion can move
-surviving tail rows into holes. A bitmap length change requires checking
-posting sizes. For a contiguous edit, append or suffix replacement, a sparse posting can retain
+A patch copies the text table and updates affected postings. With unchanged
+membership it can reuse the item table when each updated key is the same
+object. It can also reuse tables of `int`, `long` or `Guid` identifiers with
+the default equality comparer. Deletion can move surviving tail rows into holes.
+A bitmap length change requires checking posting sizes. For a contiguous edit,
+append or suffix replacement, a sparse posting can retain
 unchanged slices of an immutable slot array and store only the new run.
 It never links a chain of previous versions. Other edits can flatten it or
 convert it into a bitmap.
@@ -186,17 +194,21 @@ AdaptiveGramIndexCompactionResult result = explicitlyCompacted.Compact();
 ```
 
 `UpsertRange` fully enumerates and validates its input before taking the write
-lock, then applies the batch atomically with respect to readers.
+lock. Readers cannot see a batch in progress. A replacement reserves mask and
+journal space and writes the new value before hiding the old one. A failed
+replacement leaves its previous value visible. If a caller's comparer throws
+mid-batch, earlier successful writes can remain applied.
 
 ## Complexity guide
 
-Let `N` be committed item count, `D` pending overlay count, `G` distinct query
-grams, `P` the selected posting size, and `C` the intersected candidate count.
+Let `N` be the committed item count, `D` the pending overlay count, `G` the number
+of selected windows (at most 64), `P` the selected posting size, and `C` the
+intersected candidate count.
 
 | Operation | Typical work |
 |---|---|
 | Pending `TryAdd` / `Upsert` / `Remove` | amortized O(1) item lookup |
-| Indexed contains query | O(G + posting intersections + C verification + D scan) |
+| Indexed contains query | O(G log G) planning plus posting intersections, verification of up to C candidates and a scan of D pending values |
 | Count an empty needle | O(1) from the visible count |
 | Count a single gram without hidden rows | O(1) posting lookup plus O(D) overlay scan |
 | Count a sparse gram with one interval of hidden rows | O(log P + D) with at most three sorted runs |
@@ -206,8 +218,10 @@ grams, `P` the selected posting size, and `C` the intersected candidate count.
 | Small-batch compaction | O(N + distinct indexed grams + changed and moved text + work on affected postings) |
 | Full compaction or build | O(total UTF-16 input plus generated postings) |
 
-Candidate verification cost depends on text and needle lengths. These bounds do
-not imply constant-time output: returning `R` items necessarily costs O(R).
+The candidate buffers still scale with the selected postings. Verification
+cost depends on text and needle lengths. Returning `R` items costs at least
+O(R). Cancellation is cooperative during intersections and scans. One
+ordinal comparison or a visitor already in progress can delay cancellation.
 
 ## Concurrency and lifetime
 
@@ -246,8 +260,11 @@ and the worker continue.
 
 The positive `BackgroundMutationLimit` bounds extra point mutations admitted
 per outstanding pass. A writer that would exceed the allowance waits outside
-the index lock. An oversized range waits as a unit. This limit bounds the
-change journal. An individual import and its heap usage can be larger. Allow
+the index lock. Ranges larger than the limit wait as a unit. On a successful
+pass, those already waiting get a chance to write before the next background
+capture, including an explicitly queued one. Requests for that follow-up still
+share a task. The limit bounds the change journal. An individual import and
+its heap usage can be larger. Allow
 memory for both segments, the captured overlay, temporary postings and
 subsequent edits. Scanning a growing live overlay can cost more during a build.
 Long visitors can delay publication and outer application locks can still
@@ -263,8 +280,10 @@ equality. Avoid callbacks that depend on the requesting thread.
 
 The index retains references to keys and strings. Stop issuing operations
 before disposal. `Dispose()` waits for in-flight work outside the lock,
-cancels unfinished requests and releases the references. Repeated disposal
-is safe and later operations throw `ObjectDisposedException`.
+cancels unfinished requests and releases the references. A writer blocked on
+a pass canceled by disposal receives `ObjectDisposedException`. A faulted
+build still reports its own error. Repeated disposal is safe and later
+operations throw `ObjectDisposedException`.
 
 ## Boundaries
 

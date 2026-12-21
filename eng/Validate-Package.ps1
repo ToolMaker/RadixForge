@@ -1,6 +1,7 @@
 param(
     [string] $PackageDirectory = (Join-Path $PSScriptRoot '..\artifacts\packages'),
-    [string] $PackageVersion
+    [string] $PackageVersion,
+    [string] $ExpectedCommit
 )
 
 $ErrorActionPreference = 'Stop'
@@ -26,6 +27,86 @@ $symbolPath = Join-Path $packageDirectoryPath "RadixForge.$PackageVersion.snupkg
 if (-not (Test-Path -LiteralPath $symbolPath -PathType Leaf)) {
     throw "Symbol package not found: $symbolPath"
 }
+
+# Check both archives before executing anything from the consumer package.
+# Open the expected entries directly without expanding the archives on disk.
+function Read-RadixPackageEntry {
+    param([System.IO.Compression.ZipArchive] $Archive, [string] $Name)
+    $entries = @($Archive.Entries | Where-Object { $_.FullName -ieq $Name })
+    if ($entries.Count -ne 1 -or ![StringComparer]::Ordinal.Equals($entries[0].FullName, $Name)) {
+        throw "Expected one package entry named $Name."
+    }
+
+    $inputStream = $entries[0].Open()
+    $buffer = [System.IO.MemoryStream]::new()
+    try {
+        $inputStream.CopyTo($buffer)
+        return ,$buffer.ToArray()
+    }
+    finally {
+        $inputStream.Dispose()
+        $buffer.Dispose()
+    }
+}
+
+function Test-RadixReleasePair {
+    $package = [System.IO.Compression.ZipFile]::OpenRead($packagePath)
+    try {
+        $symbols = [System.IO.Compression.ZipFile]::OpenRead($symbolPath)
+        try {
+            foreach ($archive in @($package, $symbols)) {
+                $manifest = Read-RadixPackageEntry $archive 'RadixForge.nuspec'
+                $reader = [System.IO.MemoryStream]::new($manifest)
+                try {
+                    $spec = [System.Xml.XmlDocument]::new()
+                    $spec.XmlResolver = $null
+                    $spec.Load($reader)
+                }
+                finally {
+                    $reader.Dispose()
+                }
+                $metadata = $spec.package.metadata
+                $ordinal = [StringComparer]::Ordinal
+                if (!$ordinal.Equals($metadata.id, 'RadixForge') -or !$ordinal.Equals($metadata.version, $PackageVersion) -or
+                    ($ExpectedCommit -and !$ordinal.Equals($metadata.repository.commit, $ExpectedCommit))) {
+                    throw 'Package identity or repository commit mismatch.'
+                }
+            }
+
+            $dll = Read-RadixPackageEntry $package 'lib/net10.0/RadixForge.dll'
+            $pdb = Read-RadixPackageEntry $symbols 'lib/net10.0/RadixForge.pdb'
+        }
+        finally {
+            $symbols.Dispose()
+        }
+    }
+    finally {
+        $package.Dispose()
+    }
+
+    $image = [System.Reflection.PortableExecutable.PEReader]::new([System.IO.MemoryStream]::new($dll))
+    try {
+        $entry = @($image.ReadDebugDirectory() | Where-Object { $_.Type -eq 'CodeView' })
+        if ($entry.Count -ne 1) { throw 'Expected a single CodeView identifier.' }
+        $codeView = $image.ReadCodeViewDebugDirectoryData($entry[0])
+        $provider = [System.Reflection.Metadata.MetadataReaderProvider]::FromPortablePdbStream(
+            [System.IO.MemoryStream]::new($pdb))
+        try {
+            $id = [System.Reflection.Metadata.BlobContentId]::new($provider.GetMetadataReader().DebugMetadataHeader.Id)
+            if ($codeView.Guid -ne $id.Guid -or $entry[0].Stamp -ne $id.Stamp) {
+                throw 'Portable symbols do not match the packaged assembly.'
+            }
+        }
+        finally {
+            $provider.Dispose()
+        }
+    }
+    finally {
+        $image.Dispose()
+    }
+}
+
+Test-RadixReleasePair
 
 $tempParent = Get-Item -LiteralPath ([System.IO.Path]::TrimEndingDirectorySeparator([System.IO.Path]::GetTempPath()))
 if ($tempParent.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {

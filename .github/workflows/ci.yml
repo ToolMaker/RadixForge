@@ -6,6 +6,12 @@ on:
       - main
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      solution-only:
+        description: Run solution validation without creating a package on this runner
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,15 +23,18 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Install .NET 10 SDK
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
       - name: Restore
-        run: dotnet restore RadixForge.sln
+        run: dotnet restore RadixForge.sln --locked-mode
 
       - name: Verify formatting
         run: dotnet format RadixForge.sln --verify-no-changes --no-restore
@@ -45,9 +54,20 @@ jobs:
       - name: Validate adaptive gram index
         run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-grams
 
+      - name: Validate ordered ranges
+        run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-ranges
+
+      - name: Validate InterfaceDB ranges
+        run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-interface-db-ranges
+
+      - name: Validate NuGet range adapters
+        run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-nuget-ranges
+
       - name: Pack
+        if: ${{ !inputs.solution-only }}
         run: dotnet pack RadixForge/RadixForge.csproj --configuration Release --no-build --output artifacts/packages
 
       - name: Validate package from a clean consumer
+        if: ${{ !inputs.solution-only }}
         shell: pwsh
         run: ./eng/Validate-Package.ps1

@@ -5,17 +5,35 @@ namespace RadixForge;
 
 internal static class OrdinalStringKeyNormalizer
 {
-    public static string Normalize(string key, StringComparison comparison)
+    public static void NormalizeInto(ReadOnlySpan<char> source, Span<char> destination)
     {
-        if (comparison == StringComparison.Ordinal || !RequiresNormalization(key))
+        if (destination.Length < source.Length)
         {
-            return key;
+            throw new ArgumentException("The destination is too short.", nameof(destination));
         }
 
-        return string.Create(
-            key.Length,
-            key,
-            static (destination, source) => NormalizeInto(source, destination));
+        var offset = 0;
+        while (offset < source.Length)
+        {
+            if (char.IsAscii(source[offset]))
+            {
+                // Ascii.ToUpper stops just before the first non-ASCII code unit.
+                Ascii.ToUpper(source[offset..], destination[offset..], out var written);
+                offset += written;
+                continue;
+            }
+
+            if (Rune.DecodeFromUtf16(source[offset..], out var value, out var consumed) != OperationStatus.Done)
+            {
+                // Preserve an unpaired surrogate exactly as the ordinal codec does.
+                destination[offset] = source[offset];
+                offset++;
+                continue;
+            }
+
+            FoldOrdinalIgnoreCase(value).EncodeToUtf16(destination[offset..]);
+            offset += consumed;
+        }
     }
 
     private static bool AreOrdinalIgnoreCaseEquivalent(Rune left, Rune right)
@@ -33,60 +51,10 @@ internal static class OrdinalStringKeyNormalizer
 
     private static Rune FoldOrdinalIgnoreCase(Rune value)
     {
-        if (value.IsAscii)
-        {
-            return Rune.ToUpperInvariant(value);
-        }
-
         var upper = Rune.ToUpperInvariant(value);
         return upper.Utf16SequenceLength == value.Utf16SequenceLength
             && AreOrdinalIgnoreCaseEquivalent(value, upper)
                 ? upper
                 : value;
-    }
-
-    private static void NormalizeInto(string source, Span<char> destination)
-    {
-        var sourceIndex = 0;
-        var destinationIndex = 0;
-        while (sourceIndex < source.Length)
-        {
-            var status = Rune.DecodeFromUtf16(
-                source.AsSpan(sourceIndex),
-                out var value,
-                out var consumed);
-            if (status != OperationStatus.Done)
-            {
-                destination[destinationIndex++] = source[sourceIndex++];
-                continue;
-            }
-
-            var folded = FoldOrdinalIgnoreCase(value);
-            destinationIndex += folded.EncodeToUtf16(destination[destinationIndex..]);
-            sourceIndex += consumed;
-        }
-    }
-
-    private static bool RequiresNormalization(string key)
-    {
-        var index = 0;
-        while (index < key.Length)
-        {
-            var status = Rune.DecodeFromUtf16(key.AsSpan(index), out var value, out var consumed);
-            if (status != OperationStatus.Done)
-            {
-                index++;
-                continue;
-            }
-
-            if (FoldOrdinalIgnoreCase(value) != value)
-            {
-                return true;
-            }
-
-            index += consumed;
-        }
-
-        return false;
     }
 }

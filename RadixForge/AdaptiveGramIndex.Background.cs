@@ -6,6 +6,9 @@ public sealed partial class AdaptiveGramIndex<TItem>
     private readonly bool _automaticBackground;
     private readonly int _backgroundMutationLimit;
     private BackgroundPass? _background;
+    // A completed pass can give oversized ranges one turn before the next
+    // capture. Explicit requests during that turn share the deferred task.
+    private BackgroundPass? _admitting;
     private Exception? _lastBackgroundError;
 
     /// <summary>
@@ -43,6 +46,12 @@ public sealed partial class AdaptiveGramIndex<TItem>
                 return current.Next.Completion.Task;
             }
 
+            if (_admitting is { } prior)
+            {
+                prior.Next ??= new BackgroundPass();
+                return prior.Next.Completion.Task;
+            }
+
             return _delta.Count == 0 && _tombstones.Count == 0
                 ? Task.CompletedTask
                 : StartBackgroundPass().Completion.Task;
@@ -63,12 +72,13 @@ public sealed partial class AdaptiveGramIndex<TItem>
         public Segment? Source { get; set; }
         public List<TItem>? Changes { get; set; }
         public int Admitted { get; set; }
+        public int WaitingBatches { get; set; }
         public BackgroundPass? Next { get; set; }
     }
 
-    private BackgroundPass StartBackgroundPass()
+    private BackgroundPass StartBackgroundPass(BackgroundPass? requested = null)
     {
-        var pass = new BackgroundPass();
+        var pass = requested ?? new BackgroundPass();
         _background = pass;
         if (!ThreadPool.UnsafeQueueUserWorkItem(static index => index.BuildInBackground(), this, preferLocal: false))
         {
@@ -77,6 +87,16 @@ public sealed partial class AdaptiveGramIndex<TItem>
         }
 
         return pass;
+    }
+
+    // Called under the write lock before changing any live row. A pass still
+    // waiting to capture will copy the overlay and needs no journal entry yet.
+    private void ReserveChanges(int items)
+    {
+        if (_background?.Changes is { } changes)
+        {
+            changes.EnsureCapacity(checked(changes.Count + items));
+        }
     }
 
     private void RecordChange(TItem item)
@@ -94,9 +114,55 @@ public sealed partial class AdaptiveGramIndex<TItem>
 
     private void ScheduleIfNeeded()
     {
-        if (_background is null && AutomaticBuildDue)
+        if (_background is null && _admitting is null && AutomaticBuildDue)
         {
             StartBackgroundPass();
+        }
+    }
+
+    private WriterReservation EnterRange(int items, out BackgroundPass? reservation)
+    {
+        reservation = null;
+        try
+        {
+            return EnterMutation(items, out reservation);
+        }
+        catch (ThreadInterruptedException) when (reservation is not null && Volatile.Read(ref _disposed) == 0)
+        {
+            // A dedicated writer can be interrupted while waiting on the task
+            // or reacquiring the lock. It will never reach the range's finally.
+            _lock.EnterWriteLock();
+            ExitRange(reservation);
+            throw;
+        }
+    }
+
+    private void ExitRange(BackgroundPass? reservation)
+    {
+        try
+        {
+            if (reservation is null || --reservation.WaitingBatches != 0 || !ReferenceEquals(_admitting, reservation))
+            {
+                return;
+            }
+
+            _admitting = null;
+            if (_disposed != 0)
+            {
+                reservation.Next?.Completion.TrySetCanceled();
+            }
+            else if (reservation.Next is not null)
+            {
+                StartBackgroundPass(reservation.Next);
+            }
+            else
+            {
+                ScheduleIfNeeded();
+            }
+        }
+        finally
+        {
+            _lock.ExitWriteLock();
         }
     }
 
@@ -158,6 +224,17 @@ public sealed partial class AdaptiveGramIndex<TItem>
                         }
                     }
 
+                    _background = null;
+                    return;
+                }
+
+                if (pass.WaitingBatches != 0)
+                {
+                    // Do not start even an explicitly queued pass until all ranges
+                    // already waiting on this pass have had a chance to commit.
+                    pass.Source = null;
+                    pass.Changes = null;
+                    _admitting = pass;
                     _background = null;
                     return;
                 }

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 namespace RadixForge;
 
@@ -10,10 +11,12 @@ public sealed partial class AdaptiveGramIndex<TItem>
         public (Segment Replacement, AdaptiveGramIndexCompactionResult Result) Rebuild(
             Dictionary<TItem, string> pending, HiddenSlots hidden, int nextCount)
         {
-            // Only reuse the item array and its lookup table when the exact same
-            // key objects are still present. Comparer equality alone could retain
-            // an obsolete key. Count replacements during the same dictionary pass.
-            var reuse = nextCount == Count && !typeof(TItem).IsValueType;
+            // Comparer equality alone can retain an obsolete item. Reuse a slot
+            // only for the same object or for identifiers whose default equality
+            // accounts for the entire value. A new key below rules out reuse.
+            var interchangeable = (typeof(TItem) == typeof(int) || typeof(TItem) == typeof(long)
+                || typeof(TItem) == typeof(Guid)) && ReferenceEquals(_itemSlots.Comparer, EqualityComparer<TItem>.Default);
+            var reuse = nextCount == Count && (!typeof(TItem).IsValueType || interchangeable);
             var updated = 0;
             long incomingWindows = 0;
             foreach (var (item, text) in pending)
@@ -22,7 +25,7 @@ public sealed partial class AdaptiveGramIndex<TItem>
                 if (_itemSlots.TryGetValue(item, out var slot))
                 {
                     updated++;
-                    reuse = reuse && ReferenceEquals(item, _items[slot]);
+                    reuse = reuse && (interchangeable || ReferenceEquals(item, _items[slot]));
                 }
                 else
                 {
@@ -92,7 +95,7 @@ public sealed partial class AdaptiveGramIndex<TItem>
 
             Array.Copy(_texts, texts, common);
             var slots = reuse ? _itemSlots : new Dictionary<TItem, int>(_itemSlots, _itemSlots.Comparer);
-            var changes = new Dictionary<ulong, Posting?>();
+            var changes = new Dictionary<Trigram, Posting?>(_postings.Comparer);
             var words = (int)((nextCount + 63L) / 64L);
 
             // Remove all stale identities before reusing any slot. A replacement
@@ -107,7 +110,7 @@ public sealed partial class AdaptiveGramIndex<TItem>
                 var old = _texts[i].AsSpan();
                 for (var offset = 0; offset <= old.Length - IndexedGramLength; offset++)
                 {
-                    changes.TryAdd(PackTrigram(old, offset), null);
+                    changes.TryAdd(new Trigram(PackTrigram(old, offset)), null);
                 }
             }
 
@@ -115,6 +118,8 @@ public sealed partial class AdaptiveGramIndex<TItem>
             // live rows displaced from the tail of a shrinking segment.
             using var additions = pending.GetEnumerator();
             var tail = nextCount;
+            // A removed maximum can leave a conservative upper bound until the next full build.
+            var maxTextLength = _maxTextLength;
             foreach (var i in hidden.ChangedSlots(common, nextCount))
             {
                 if (reuse)
@@ -142,25 +147,22 @@ public sealed partial class AdaptiveGramIndex<TItem>
                 }
 
                 var text = texts[i].AsSpan();
+                maxTextLength = Math.Max(maxTextLength, text.Length);
+                Posting? singleton = null;
                 for (var offset = 0; offset <= text.Length - IndexedGramLength; offset++)
                 {
-                    var gram = PackTrigram(text, offset);
-                    if (!changes.TryGetValue(gram, out var posting) || posting is null)
-                    {
-                        posting = new Posting();
-                        changes[gram] = posting;
-                    }
-
-                    posting.Add(i, words);
+                    var gram = new Trigram(PackTrigram(text, offset));
+                    ref var posting = ref CollectionsMarshal.GetValueRefOrAddDefault(changes, gram, out _);
+                    Posting.Append(ref posting, ref singleton, i, words);
                 }
             }
 
             var postings = ApplyPostingChanges(changes, hidden, nextCount, words);
-            return new Segment(items, texts, slots, postings, targetWindows);
+            return new Segment(items, texts, slots, postings, targetWindows, maxTextLength);
         }
 
-        private Dictionary<ulong, Posting> ApplyPostingChanges(
-            Dictionary<ulong, Posting?> changes, HiddenSlots hidden, int nextCount, int words)
+        private Dictionary<Trigram, Posting> ApplyPostingChanges(
+            Dictionary<Trigram, Posting?> changes, HiddenSlots hidden, int nextCount, int words)
         {
             // All dense postings must cover the same slots. A change in document
             // count can also change the sparse/bitmap crossover for an untouched key.
@@ -175,7 +177,7 @@ public sealed partial class AdaptiveGramIndex<TItem>
                 }
             }
 
-            var postings = new Dictionary<ulong, Posting>(_postings);
+            var postings = new Dictionary<Trigram, Posting>(_postings, _postings.Comparer);
 
             // A merged sparse list cannot exceed the bitmap crossover. Share
             // one temporary buffer across all grams instead of resizing every list.
@@ -270,12 +272,12 @@ public sealed partial class AdaptiveGramIndex<TItem>
             return count;
         }
 
-        public void CopySparse(Span<int> destination)
+        public void CopySparse(Span<int> destination, CancellationToken cancellationToken = default)
         {
             for (var i = 0; i < Count;)
             {
                 var run = SparseRun(i);
-                run.CopyTo(destination[i..]);
+                CopyInBlocks(run, destination[i..], cancellationToken);
                 i += run.Length;
             }
         }

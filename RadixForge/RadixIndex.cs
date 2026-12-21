@@ -87,7 +87,7 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
                     return _mainTree.Count;
                 }
 
-                return _mainTree.Count + _addTree.Count - _removeTree.Count;
+                return VisibleCount(_mainTree.Count, _addTree.Count, _removeTree.Count);
             }
             finally
             {
@@ -480,8 +480,30 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
             visitor);
     }
 
+    internal static int VisibleCount(int committed, int added, int removed)
+        => checked((int)((long)committed + added - removed));
+
+    // Snapshots first collect committed values, remove hidden entries, then
+    // append additions. The two pre-filter totals are never held together.
+    internal static int SnapshotCapacity(int committed, int added, int removed)
+        => Math.Max(committed, VisibleCount(committed, added, removed));
+
+    private void EnsureCanAdd(int additions)
+    {
+        var visible = VisibleCount(_mainTree.Count, _addTree.Count, _removeTree.Count);
+        if (additions > int.MaxValue - visible)
+        {
+            throw new InvalidOperationException("The radix index cannot contain more than Int32.MaxValue values.");
+        }
+    }
+
     private void AddCore(ReadOnlySpan<byte> encodedKey, TItem item)
     {
+        if (_mutationMode == RadixIndexMutationMode.Buffered)
+        {
+            EnsureCanAdd(1);
+        }
+
         var target = _mutationMode == RadixIndexMutationMode.Direct ? _mainTree : _addTree;
         target.Add(encodedKey, item);
         CompactIfNeeded();
@@ -490,11 +512,16 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
     private int AddRangeCore(IEnumerable<KeyValuePair<TKey, TItem>> entries)
     {
         ThrowIfDisposed();
-        var encodedEntries = new List<EncodedRadixEntry<TItem>>();
+        var capacity = entries.TryGetNonEnumeratedCount(out var count) ? Math.Clamp(count, 0, 4096) : 0;
+        using var buffers = new RadixBatchKeyBuffer();
+        var encodedEntries = new List<(ReadOnlyMemory<byte> Key, TItem Item)>(capacity);
         foreach (var entry in entries)
         {
             ArgumentNullException.ThrowIfNull(entry.Key);
-            encodedEntries.Add(new EncodedRadixEntry<TItem>(EncodeToArray(entry.Key), entry.Value));
+            var length = RadixEncodedKeyBuffer<TKey>.GetLength(_keyCodec, entry.Key);
+            var key = buffers.Allocate(length);
+            RadixEncodedKeyBuffer<TKey>.EncodeExactly(_keyCodec, entry.Key, key.Span);
+            encodedEntries.Add((key, entry.Value));
         }
 
         if (encodedEntries.Count == 0)
@@ -505,10 +532,11 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         _lock.EnterWriteLock();
         try
         {
+            EnsureCanAdd(encodedEntries.Count);
             var target = _mutationMode == RadixIndexMutationMode.Direct ? _mainTree : _addTree;
             foreach (var entry in encodedEntries)
             {
-                target.Add(entry.Key, entry.Item);
+                target.Add(entry.Key.Span, entry.Item);
             }
 
             CompactIfNeeded();
@@ -522,24 +550,9 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
 
     private RadixIndexCompactionResult CompactCore()
     {
-        var removedCount = 0;
-        foreach (var entry in _removeTree.SnapshotEntries())
-        {
-            if (_mainTree.Remove(entry.Key, entry.Item))
-            {
-                removedCount++;
-            }
-        }
-
+        var removedCount = _removeTree.ApplyTo(_mainTree, remove: true);
         _removeTree.Clear();
-
-        var addedCount = 0;
-        foreach (var entry in _addTree.SnapshotEntries())
-        {
-            _mainTree.Add(entry.Key, entry.Item);
-            addedCount++;
-        }
-
+        var addedCount = _addTree.ApplyTo(_mainTree, remove: false);
         _addTree.Clear();
         return new RadixIndexCompactionResult(addedCount, removedCount);
     }
@@ -548,7 +561,7 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
     {
         if (_mutationMode != RadixIndexMutationMode.Buffered
             || _automaticCompactionThreshold == 0
-            || _addTree.Count + _removeTree.Count < _automaticCompactionThreshold)
+            || (long)_addTree.Count + _removeTree.Count < _automaticCompactionThreshold)
         {
             return;
         }
@@ -566,9 +579,10 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
                 return GetCount(_mainTree, key, includeDescendants);
             }
 
-            return GetCount(_mainTree, key, includeDescendants)
-                + GetCount(_addTree, key, includeDescendants)
-                - GetCount(_removeTree, key, includeDescendants);
+            return VisibleCount(
+                GetCount(_mainTree, key, includeDescendants),
+                GetCount(_addTree, key, includeDescendants),
+                GetCount(_removeTree, key, includeDescendants));
         }
         finally
         {
@@ -589,9 +603,10 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
                 return GetRangeCount(_mainTree, range, lowerBound, upperBound);
             }
 
-            return GetRangeCount(_mainTree, range, lowerBound, upperBound)
-                + GetRangeCount(_addTree, range, lowerBound, upperBound)
-                - GetRangeCount(_removeTree, range, lowerBound, upperBound);
+            return VisibleCount(
+                GetRangeCount(_mainTree, range, lowerBound, upperBound),
+                GetRangeCount(_addTree, range, lowerBound, upperBound),
+                GetRangeCount(_removeTree, range, lowerBound, upperBound));
         }
         finally
         {
@@ -604,20 +619,9 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
 
     private byte[] EncodeToArray(TKey key)
     {
-        var length = _keyCodec.GetEncodedLength(key);
-        if (length < 0)
-        {
-            throw new InvalidOperationException("The key codec returned a negative encoded length.");
-        }
-
+        var length = RadixEncodedKeyBuffer<TKey>.GetLength(_keyCodec, key);
         var encoded = GC.AllocateUninitializedArray<byte>(length);
-        var written = _keyCodec.Encode(key, encoded);
-        if (written != length)
-        {
-            throw new InvalidOperationException(
-                "The key codec did not write the exact length returned by GetEncodedLength.");
-        }
-
+        RadixEncodedKeyBuffer<TKey>.EncodeExactly(_keyCodec, key, encoded);
         return encoded;
     }
 
@@ -683,7 +687,8 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
 
     private IReadOnlyList<TItem> FindSnapshotCore(ReadOnlySpan<byte> key, bool includeDescendants)
     {
-        var mainCount = GetCount(_mainTree, key, includeDescendants);
+        var main = _mainTree.Select(key, includeDescendants);
+        var mainCount = main.Count;
         if (_mutationMode == RadixIndexMutationMode.Direct)
         {
             if (mainCount == 0)
@@ -692,8 +697,8 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
             }
 
             var directResults = new List<TItem>(mainCount);
-            _mainTree.AddMatchingValues(key, includeDescendants, directResults);
-            if (_itemComparer is not null)
+            main.CopyTo(new(directResults));
+            if (_itemComparer is not null && (includeDescendants || !StrictlyOrdered(directResults, _itemComparer)))
             {
                 directResults.Sort(_itemComparer);
             }
@@ -701,27 +706,45 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
             return directResults;
         }
 
-        var addCount = GetCount(_addTree, key, includeDescendants);
+        var additions = _addTree.Select(key, includeDescendants);
+        var addCount = additions.Count;
         if (mainCount == 0 && addCount == 0)
         {
             return Array.Empty<TItem>();
         }
 
-        var results = new List<TItem>(mainCount + addCount);
-        _mainTree.AddMatchingValues(key, includeDescendants, results);
-        var removedCount = GetCount(_removeTree, key, includeDescendants);
-        if (removedCount > 0)
+        var removals = _removeTree.Select(key, includeDescendants);
+        var results = new List<TItem>(SnapshotCapacity(mainCount, addCount, removals.Count));
+        main.CopyTo(new(results));
+        if (removals.Count > 0)
         {
-            RemoveMatchingValues(results, key, includeDescendants, removedCount);
+            var removed = new List<TItem>(removals.Count);
+            removals.CopyTo(new(removed));
+            FilterRemovedValues(results, removed);
         }
 
-        _addTree.AddMatchingValues(key, includeDescendants, results);
+        additions.CopyTo(new(results));
         if (_itemComparer is not null)
         {
             results.Sort(_itemComparer);
         }
 
         return results;
+    }
+
+    // An exact node already maintains comparer order. Keep the original
+    // snapshot sort for ties so equal-ranked values retain the same behavior.
+    private static bool StrictlyOrdered(List<TItem> values, IComparer<TItem> comparer)
+    {
+        for (var i = 1; i < values.Count; i++)
+        {
+            if (comparer.Compare(values[i - 1], values[i]) >= 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private IReadOnlyList<TItem> FindRangeSnapshot(
@@ -754,7 +777,7 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
             }
 
             var directResults = new List<TItem>(mainCount);
-            VisitTreeRange(_mainTree, range, lowerBound, upperBound, directResults.Add);
+            VisitTreeRange(_mainTree, range, lowerBound, upperBound, new(directResults));
             if (_itemComparer is not null)
             {
                 directResults.Sort(_itemComparer);
@@ -769,15 +792,17 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
             return Array.Empty<TItem>();
         }
 
-        var results = new List<TItem>(mainCount + addCount);
-        VisitTreeRange(_mainTree, range, lowerBound, upperBound, results.Add);
         var removedCount = GetRangeCount(_removeTree, range, lowerBound, upperBound);
+        var results = new List<TItem>(SnapshotCapacity(mainCount, addCount, removedCount));
+        VisitTreeRange(_mainTree, range, lowerBound, upperBound, new(results));
         if (removedCount > 0)
         {
-            RemoveRangeValues(results, range, lowerBound, upperBound, removedCount);
+            var removed = new List<TItem>(removedCount);
+            VisitTreeRange(_removeTree, range, lowerBound, upperBound, new(removed));
+            FilterRemovedValues(results, removed);
         }
 
-        VisitTreeRange(_addTree, range, lowerBound, upperBound, results.Add);
+        VisitTreeRange(_addTree, range, lowerBound, upperBound, new(results));
         if (_itemComparer is not null)
         {
             results.Sort(_itemComparer);
@@ -810,7 +835,7 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         RadixKeyRange<TKey> range,
         ReadOnlySpan<byte> lowerBound,
         ReadOnlySpan<byte> upperBound,
-        Action<TItem> visitor)
+        AdaptiveRadixTree<TItem>.ValueSink sink)
         => tree.VisitInRange(
             lowerBound,
             range.HasLowerBound,
@@ -818,66 +843,11 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
             upperBound,
             range.HasUpperBound,
             range.IncludeUpperBound,
-            visitor);
+            sink);
 
-    private void RemoveMatchingValues(
-        List<TItem> values,
-        ReadOnlySpan<byte> key,
-        bool includeDescendants,
-        int removedCount)
+    private void FilterRemovedValues(List<TItem> values, List<TItem> removals)
     {
-        var removals = new List<TItem>(removedCount);
-        _removeTree.AddMatchingValues(key, includeDescendants, removals);
-        if (removedCount < 16)
-        {
-            foreach (var removed in removals)
-            {
-                TryRemoveFirstMatch(values, removed);
-            }
-
-            return;
-        }
-
-        var removalCounts = new RadixValueMultiset<TItem>(
-            _itemEqualityComparer,
-            removedCount);
-        foreach (var removed in removals)
-        {
-            removalCounts.Add(removed);
-        }
-
-        var writeIndex = 0;
-        for (var readIndex = 0; readIndex < values.Count; readIndex++)
-        {
-            var value = values[readIndex];
-            if (removalCounts.TryTake(value))
-            {
-                continue;
-            }
-
-            if (writeIndex != readIndex)
-            {
-                values[writeIndex] = value;
-            }
-
-            writeIndex++;
-        }
-
-        if (writeIndex < values.Count)
-        {
-            values.RemoveRange(writeIndex, values.Count - writeIndex);
-        }
-    }
-
-    private void RemoveRangeValues(
-        List<TItem> values,
-        RadixKeyRange<TKey> range,
-        ReadOnlySpan<byte> lowerBound,
-        ReadOnlySpan<byte> upperBound,
-        int removedCount)
-    {
-        var removals = new List<TItem>(removedCount);
-        VisitTreeRange(_removeTree, range, lowerBound, upperBound, removals.Add);
+        var removedCount = removals.Count;
         if (removedCount < 16)
         {
             foreach (var removed in removals)
@@ -983,7 +953,7 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         {
             if (_mutationMode == RadixIndexMutationMode.Direct && _itemComparer is null)
             {
-                return _mainTree.VisitMatching(key, includeDescendants, visitor);
+                return _mainTree.VisitMatching(key, includeDescendants, new(visitor));
             }
 
             snapshot = FindSnapshotCore(key, includeDescendants);
@@ -1018,7 +988,7 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
                     range,
                     lowerBound,
                     upperBound,
-                    visitor);
+                    new(visitor));
             }
 
             snapshot = FindRangeSnapshotCore(range, lowerBound, upperBound);

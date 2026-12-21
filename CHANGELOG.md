@@ -21,6 +21,24 @@ All notable changes to this package are documented here.
   threshold remains 4,096 pending entries.
 - Faster single-gram and short-candidate searches, fewer allocations in
   ordinal key encoding and more efficient range traversal.
+- Long ordinal searches plan at most 64 sampled trigrams and verify complete
+  matches. Sparse postings can share singleton storage. Incremental compaction
+  can reuse unchanged `int`, `long` and `Guid` identifiers with default equality.
+- Case-insensitive UTF-16 encoding uses the caller's buffer. Buffered radix
+  compaction reuses its traversal path, and batch encoding uses bounded blocks.
+  Child storage shrinks below its growth thresholds.
+
+### Fixed
+
+- Replacement writes reserve mask and journal capacity before changing
+  visibility. Capacity checks account for replacements and removed rows.
+- Oversized batches waiting on a background build can proceed before a
+  queued follow-up. Blocked writers distinguish shutdown from build errors.
+- Trigram keys use process-randomized hashing throughout the segment lifecycle.
+  Long searches poll for cancellation during intersections and verification.
+- Release jobs isolate solution validation, package creation and publishing.
+  The publishing job checks the exact release tag and both file hashes before
+  requesting NuGet credentials.
 
 ## 1.1.0 - 2026-08-23
 

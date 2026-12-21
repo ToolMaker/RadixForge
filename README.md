@@ -193,7 +193,8 @@ structures for different query shapes.
 
 Keys are encoded into canonical bytes and stored in one path-compressed
 adaptive radix tree. A node stores a shared byte segment instead of one object
-per character. Child storage grows with actual fan-out:
+per character. As a node grows, its child count determines when it moves
+to a larger layout.
 
 ```text
 0 children -> no child allocation
@@ -202,6 +203,11 @@ per character. Child storage grows with actual fan-out:
 17..48     -> Node48
 49..256    -> Node256
 ```
+
+Shrinking follows different thresholds. Node256 shrinks at 36 children,
+Node48 at 12, and Node16 at 3. This reduces repeated allocations when
+keys come and go near a boundary. A recently shrunken branch can retain
+more capacity than a newly built branch with the same child count.
 
 A one-value terminal stores its value inline. It allocates a value list only
 when a second value is added. Every node maintains its visible subtree value
@@ -221,8 +227,11 @@ Typical costs are:
 | Prefix visit/snapshot | prefix length plus visited values/nodes |
 | Add/remove | encoded key length plus local child/value maintenance |
 
-The substring index instead builds immutable trigram posting segments. Sparse
+The substring index builds immutable trigram posting segments. Sparse
 grams use sorted local document slots and dense grams use managed bitmap words.
+For longer queries it selects up to 64 trigrams and verifies candidates
+against the full text. The window budget keeps planning memory bounded
+without limiting query length.
 Upserts and tombstones are immediately visible. Compaction chooses between
 patching affected postings and rebuilding the segment. The default is
 synchronous. Set `AdaptiveGramIndexOptions.CompactInBackground` to enable
@@ -434,6 +443,8 @@ The package, assembly, solution, projects, namespace, tests, and benchmark
 identity are now consistently named RadixForge. RadixForge is available under
 the [MIT License](LICENSE). Source and CI are hosted in the public
 [ToolMaker/RadixForge](https://github.com/ToolMaker/RadixForge) repository.
-CI validates pull requests and pushes to `main`. A published GitHub release
-with a matching version tag triggers NuGet.org publication. See the
+CI validates pull requests and pushes to `main`. A matching GitHub release
+starts validation, a separate library-only package build and a protected
+NuGet.org publishing job. Only the validated package and matching symbols
+can pass the final file checks. See the
 [release checklist](https://github.com/ToolMaker/RadixForge/blob/main/RELEASE-CHECKLIST.md).

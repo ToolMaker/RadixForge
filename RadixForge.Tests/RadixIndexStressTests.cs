@@ -211,13 +211,13 @@ public sealed class RadixIndexStressTests
     public void OrdinalIgnoreCaseNormalizer_MatchesRuntimeEquivalenceClassesAcrossBmp()
     {
         var foldedByClass = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        Span<byte> encoded = stackalloc byte[2];
 
         for (var codeUnit = (int)char.MinValue; codeUnit <= char.MaxValue; codeUnit++)
         {
             var key = ((char)codeUnit).ToString();
-            var folded = OrdinalStringKeyNormalizer.Normalize(
-                key,
-                StringComparison.OrdinalIgnoreCase);
+            Assert.AreEqual(2, RadixKeyCodecs.Utf16OrdinalIgnoreCase.Encode(key, encoded));
+            var folded = ((char)((encoded[0] << 8) | encoded[1])).ToString();
 
             Assert.IsTrue(
                 string.Equals(key, folded, StringComparison.OrdinalIgnoreCase),
@@ -288,6 +288,136 @@ public sealed class RadixIndexStressTests
 
         Assert.AreEqual(1, result.RemovedCount);
         CollectionAssert.AreEqual(new[] { "second" }, index.FindExact(key).ToArray());
+    }
+
+    [TestMethod]
+    [DataRow(RadixIndexMutationMode.Direct)]
+    [DataRow(RadixIndexMutationMode.Buffered)]
+    public void BatchBuffers_ValidateBeforeWritingAndPreserveLongSiblings(RadixIndexMutationMode mode)
+    {
+        using var index = new RadixIndex<string, int>(new TestBatchCodec(), new RadixIndexOptions
+        {
+            MutationMode = mode,
+            AutomaticCompactionThreshold = 0
+        });
+        var common = new string('x', 600);
+        var huge = common + new string('z', 34_000);
+        var items = Enumerable.Range(0, 240).Select(i => (Key: common + i, Item: i)).ToList();
+        items.AddRange([("", 700), (common, 701), (huge, 702), (huge + "x", 703), (common + "Ω", 704)]);
+        index.Add("previous", -1);
+        Assert.ThrowsExactly<InvalidOperationException>(() => index.AddRange(items.Append(("wrong", 800))));
+        Assert.ThrowsExactly<FormatException>(() => index.AddRange(items.Append(("throw", 801))));
+        Assert.AreEqual(1, index.Count);
+        Assert.AreEqual(0, index.CountByPrefix(common));
+
+        Assert.AreEqual(items.Count, index.AddRange(items));
+        index.Compact();
+        foreach (var (key, value) in items)
+        {
+            Assert.AreEqual(value, index.FindExact(key).Single());
+        }
+
+        Assert.IsTrue(index.Remove(huge, 702));
+        Assert.IsTrue(index.Remove(common + "1", 1));
+        index.Add(huge, 805);
+        index.Add(common + "1", 806);
+        index.Compact();
+        Assert.AreEqual(805, index.FindExact(huge).Single());
+        Assert.AreEqual(703, index.FindExact(huge + "x").Single());
+        Assert.AreEqual(704, index.FindExact(common + "Ω").Single());
+        Assert.AreEqual(806, index.FindExact(common + "1").Single());
+        Assert.AreEqual(700, index.FindExact("").Single());
+    }
+
+    private sealed class TestBatchCodec : IRadixKeyCodec<string>
+    {
+        public int GetEncodedLength(string key) => key is "throw" or "wrong"
+            ? 2048 : RadixKeyCodecs.Utf16Ordinal.GetEncodedLength(key);
+
+        public int Encode(string key, Span<byte> destination)
+        {
+            if (key is "throw" or "wrong")
+            {
+                destination.Fill(0x45);
+                if (key == "throw") throw new FormatException("Simulated partial encode.");
+                return destination.Length - 1;
+            }
+
+            return RadixKeyCodecs.Utf16Ordinal.Encode(key, destination);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(RadixIndexMutationMode.Direct)]
+    [DataRow(RadixIndexMutationMode.Buffered)]
+    public void AdaptiveChildStorage_CrossesAllGrowthAndShrinkBoundaries(RadixIndexMutationMode mode)
+    {
+        var options = new RadixIndexOptions { MutationMode = mode, AutomaticCompactionThreshold = 0 };
+        using var index = new RadixIndex<byte, int>(RadixKeyCodecs.Byte, options);
+        // Keep the extreme byte values alive while repeatedly creating holes
+        // in the middle of the index and promoting the shrunken node again.
+        var keys = new byte[] { 0, 255 }.Concat(Enumerable.Range(1, 62).Select(i => (byte)(i * 3))).ToArray();
+        var count = 0;
+        foreach (var size in new[] { 4, 5, 4, 17, 16, 49, 48, 49, 37, 36, 49, 12, 17, 3, 5, 2, 64 })
+        {
+            while (count < size)
+            {
+                index.Add(keys[count], keys[count]);
+                count++;
+            }
+
+            while (count > size)
+            {
+                count--;
+                Assert.IsTrue(index.Remove(keys[count], keys[count]));
+            }
+
+            var expected = keys.Take(size).Select(key => (int)key).ToArray();
+            CollectionAssert.AreEquivalent(expected, index.FindInRange(RadixKeyRange.All<byte>()).ToArray());
+            index.Compact();
+            Assert.AreEqual(size, index.CountByPrefix(0, 0));
+            Assert.AreEqual(size - 2, index.CountInRange(RadixKeyRange.Between<byte>(1, 254)));
+            CollectionAssert.AreEquivalent(expected, index.FindByPrefix(0, 0).ToArray());
+            foreach (var key in keys)
+            {
+                Assert.AreEqual(expected.Contains(key) ? 1 : 0, index.CountExact(key));
+            }
+        }
+    }
+
+    [TestMethod]
+    public void DirectExactSnapshots_PreserveComparerTiesAndFirstDuplicateRemoval()
+    {
+        var comparer = Comparer<int>.Create((left, right) => (left % 3).CompareTo(right % 3));
+        using var sorted = new RadixIndex<string, int>(RadixKeyCodecs.Utf16Ordinal, itemComparer: comparer);
+        using var insertionOrder = new RadixIndex<string, int>(RadixKeyCodecs.Utf16Ordinal);
+        foreach (var value in Enumerable.Range(0, 96))
+        {
+            sorted.Add("same", value);
+            insertionOrder.Add("same", value % 17);
+        }
+
+        CollectionAssert.AreEqual(sorted.FindByPrefix("same").ToArray(), sorted.FindExact("same").ToArray());
+        Assert.IsTrue(insertionOrder.Remove("same", 3));
+        var expected = Enumerable.Range(0, 96).Where(i => i != 3).Select(i => i % 17).ToArray();
+        CollectionAssert.AreEqual(expected, insertionOrder.FindExact("same").ToArray());
+    }
+
+    [TestMethod]
+    public void IgnoreCaseEncoding_PreservesMixedUtf16AndRespectsDestinationSlice()
+    {
+        const string key = "early\0\u03c2\ud801\udc28-a\ud800-B\udfff" + "late/END";
+        const string expected = "EARLY\0\u03a3\ud801\udc00-A\ud800-B\udfff" + "LATE/END";
+        var codec = RadixKeyCodecs.Utf16OrdinalIgnoreCase;
+        var length = codec.GetEncodedLength(key);
+        var bytes = Enumerable.Repeat((byte)0xcc, length + 2).ToArray();
+        Assert.ThrowsExactly<ArgumentException>(() => codec.Encode(key, bytes.AsSpan(1, length - 1)));
+        Assert.AreEqual(length, codec.Encode(key, bytes.AsSpan(1)));
+        Assert.AreEqual((byte)0xcc, bytes[0]);
+        Assert.AreEqual((byte)0xcc, bytes[^1]);
+        var ordinal = new byte[length];
+        RadixKeyCodecs.Utf16Ordinal.Encode(expected, ordinal);
+        CollectionAssert.AreEqual(ordinal, bytes[1..^1]);
     }
 
     [TestMethod]

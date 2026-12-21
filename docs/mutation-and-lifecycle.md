@@ -40,6 +40,8 @@ visible values = main tree - removal tombstones + pending additions
 Queries always see the visible combined state. `PendingAdditionCount` and
 `PendingRemovalCount` expose overlay size. `Compact()` folds both overlays into
 the main tree and reports how many additions and removals were applied.
+It walks the removal tree first, then the addition tree. Each walk reuses
+a key buffer and visits values in the original traversal order.
 
 The default automatic threshold is 4,096 pending operations. Set it to zero to
 disable automatic compaction and compact explicitly at a boundary controlled
@@ -54,7 +56,10 @@ var added = index.AddRange(
 
 `AddRange` enumerates and encodes its complete input before taking the write
 lock. Source-enumeration or codec exceptions therefore do not leave a partial
-batch. The collection still expects stable, well-behaved item comparers.
+batch. Short keys share pooled blocks of up to 64 KiB. A key larger than
+one block gets its own array. The batch can span many blocks. The index
+clears pooled key storage before returning it, including on an encoding
+failure. The collection still expects stable, well-behaved item comparers.
 
 ## Clear and disposal
 

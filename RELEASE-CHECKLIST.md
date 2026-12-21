@@ -2,16 +2,44 @@
 
 ## Version 1.2.0 adaptive compaction
 
-- [x] Run the Release build, formatting checks and all 174 tests.
+- [x] Restore with `dotnet restore RadixForge.sln --locked-mode` and run the
+  Release build, formatting checks and all 203 tests.
 - [x] Run the six benchmark validators, including the range adapters.
 - [x] Check the package API against the published 1.1.0 baseline.
 - [x] Build the .NET 10 package and portable symbols.
 - [x] Install from a local feed with an empty cache and test synchronous
   and asynchronous compaction, removal, exact, prefix and range lookups.
+- [x] Check the revision in both manifests and match portable symbols to
+  the assembly. Test the release checks with altered identities and digests.
+- [ ] Configure the [`nuget` environment](https://github.com/ToolMaker/RadixForge/settings/environments)
+  before creating a release. Require reviewers or restrict deployments to
+  the intended release tags. Protect tag creation and workflow edits.
+- [ ] Check `NUGET_USER` and the NuGet.org trusted publishing policy for
+  `ToolMaker/RadixForge`, workflow `publish-nuget.yml`, environment `nuget`.
+  Confirm the owner can publish RadixForge and its symbols.
 - [ ] Merge the reviewed revision into `main` and verify CI.
 - [ ] Publish GitHub release `v1.2.0` to trigger trusted NuGet publishing.
 - [ ] Verify package and symbols on NuGet.org and repeat the consumer
   check using the public 1.2.0 package.
+
+### Release workflow
+
+1. The reusable CI workflow validates the complete solution at the release
+   revision, including the benchmark adapters. During release runs it skips
+   packaging.
+2. On a separate runner, `pack` checks the deployment environment and builds
+   only `RadixForge/RadixForge.csproj` with locked dependencies. It checks
+   the tag, revision, symbols and clean installation. Both SHA-256 hashes
+   must match before and after validation.
+3. After environment checks, `publish` downloads the exact artifact by ID,
+   verifies its two file names and both hashes, then requests a short-lived
+   NuGet key. This is the only job with `id-token: write`. It runs without
+   a checkout or rebuild. Keep both files together for symbol publication.
+
+If a dependency changes, regenerate the affected lock files with
+`dotnet restore RadixForge.sln --force-evaluate`, review the resolved versions
+and content hashes, then repeat the locked restore. Review action updates
+and pin each external action to a full commit hash.
 
 ## Version 1.1.0 adaptive substring index
 

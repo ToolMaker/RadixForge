@@ -85,24 +85,77 @@ internal sealed class AdaptiveRadixTree<TItem>
         IncrementAncestors(node);
     }
 
-    public void AddMatchingValues(
-        ReadOnlySpan<byte> key,
-        bool includeDescendants,
-        List<TItem> destination)
+    public Selection Select(ReadOnlySpan<byte> key, bool includeDescendants) =>
+        new(this, key, includeDescendants);
+
+    // A selection is only used while the caller holds the read lock. Keep
+    // the located node for both sizing the snapshot and copying its values.
+    internal readonly ref struct Selection
     {
-        var node = includeDescendants ? FindPrefixNode(key) : FindExactNode(key);
-        if (node is null)
+        private readonly Node? _node;
+        private readonly bool _includeDescendants;
+
+        public Selection(AdaptiveRadixTree<TItem> tree, ReadOnlySpan<byte> key, bool includeDescendants)
         {
-            return;
+            _node = includeDescendants ? tree.FindPrefixNode(key) : tree.FindExactNode(key);
+            _includeDescendants = includeDescendants;
         }
 
-        if (!includeDescendants)
+        public int Count => _node is null ? 0 : _includeDescendants ? _node.SubtreeValueCount : _node.ValueCount;
+
+        public void CopyTo(ValueSink sink)
         {
-            node.AddValuesTo(destination);
-            return;
+            if (_node is null)
+            {
+                return;
+            }
+
+            if (_includeDescendants && _node.ChildCount != 0)
+            {
+                VisitSubtree(_node, sink);
+            }
+            else
+            {
+                _node.VisitValues(sink);
+            }
+        }
+    }
+
+    // Snapshots and visitors share traversal. A list sink can copy an entire
+    // terminal without allocating a delegate or calling it for every value.
+    internal readonly struct ValueSink
+    {
+        private readonly List<TItem>? _results;
+        private readonly Action<TItem>? _visitor;
+
+        public ValueSink(List<TItem> results) => _results = results;
+        public ValueSink(Action<TItem> visitor) => _visitor = visitor;
+
+        public void Add(TItem value)
+        {
+            if (_results is not null)
+            {
+                _results.Add(value);
+            }
+            else
+            {
+                _visitor!(value);
+            }
         }
 
-        VisitSubtree(node, destination.Add);
+        public void AddRange(List<TItem> values)
+        {
+            if (_results is not null)
+            {
+                _results.AddRange(values);
+                return;
+            }
+
+            foreach (var value in values)
+            {
+                _visitor!(value);
+            }
+        }
     }
 
     public void Clear() => _root.Clear();
@@ -239,45 +292,86 @@ internal sealed class AdaptiveRadixTree<TItem>
         return true;
     }
 
-    public IReadOnlyList<EncodedRadixEntry<TItem>> SnapshotEntries()
+    // Replay under the owner's exclusive lock. The source is unchanged until
+    // the caller clears it and the target copies any bytes it needs to retain.
+    public int ApplyTo(AdaptiveRadixTree<TItem> target, bool remove)
     {
-        if (_root.SubtreeValueCount == 0)
-        {
-            return Array.Empty<EncodedRadixEntry<TItem>>();
-        }
-
-        var entries = new List<EncodedRadixEntry<TItem>>(_root.SubtreeValueCount);
-        AddNodeEntries(_root, entries);
-        var stack = new Stack<Node>();
-        _root.PushChildrenDescending(stack);
-        while (stack.TryPop(out var node))
-        {
-            AddNodeEntries(node, entries);
-            node.PushChildrenDescending(stack);
-        }
-
-        return entries;
-    }
-
-    public int VisitMatching(
-        ReadOnlySpan<byte> key,
-        bool includeDescendants,
-        Action<TItem> visitor)
-    {
-        var node = includeDescendants ? FindPrefixNode(key) : FindExactNode(key);
-        if (node is null)
+        if (Count == 0)
         {
             return 0;
         }
 
-        if (!includeDescendants)
+        var applied = 0;
+        var stack = new PooledRangeFrameStack();
+        Span<byte> path = stackalloc byte[256];
+        byte[]? rented = null;
+        try
         {
-            node.VisitValues(visitor);
-            return node.ValueCount;
+            stack.Push(_root, 0, BoundRelation.Equal, BoundRelation.Equal);
+            while (stack.TryPop(out var frame))
+            {
+                var node = frame.Node;
+                var length = checked(frame.Depth + node.Segment.Length);
+                if (length > path.Length)
+                {
+                    var expanded = ArrayPool<byte>.Shared.Rent(length);
+                    path[..frame.Depth].CopyTo(expanded);
+                    if (rented is not null)
+                    {
+                        ArrayPool<byte>.Shared.Return(rented, clearArray: true);
+                    }
+
+                    path = rented = expanded;
+                }
+
+                // Depth-first traversal leaves the parent prefix in place
+                // even when returning from a longer sibling.
+                node.Segment.CopyTo(path[frame.Depth..]);
+                var key = path[..length];
+                if (node.HasSingleValue)
+                {
+                    applied += target.ApplyEntry(key, node.SingleValue, remove);
+                }
+                else if (node.ListValues is { } values)
+                {
+                    foreach (var item in values)
+                    {
+                        applied += target.ApplyEntry(key, item, remove);
+                    }
+                }
+
+                node.PushChildrenDescending(
+                    ref stack, length, BoundRelation.Equal, BoundRelation.Equal, byte.MinValue, byte.MaxValue);
+            }
+
+            return applied;
+        }
+        finally
+        {
+            stack.Dispose();
+            if (rented is not null)
+            {
+                ArrayPool<byte>.Shared.Return(rented, clearArray: true);
+            }
+        }
+    }
+
+    private int ApplyEntry(ReadOnlySpan<byte> key, TItem item, bool remove)
+    {
+        if (remove)
+        {
+            return Remove(key, item) ? 1 : 0;
         }
 
-        VisitSubtree(node, visitor);
-        return node.SubtreeValueCount;
+        Add(key, item);
+        return 1;
+    }
+
+    public int VisitMatching(ReadOnlySpan<byte> key, bool includeDescendants, ValueSink sink)
+    {
+        var selection = Select(key, includeDescendants);
+        selection.CopyTo(sink);
+        return selection.Count;
     }
 
     public int VisitInRange(
@@ -287,23 +381,54 @@ internal sealed class AdaptiveRadixTree<TItem>
         ReadOnlySpan<byte> upperBound,
         bool hasUpperBound,
         bool includeUpperBound,
-        Action<TItem> visitor)
+        ValueSink sink)
     {
         if (_root.SubtreeValueCount == 0)
         {
             return 0;
         }
 
-        if (hasLowerBound && hasUpperBound && lowerBound.SequenceEqual(upperBound))
+        var start = _root;
+        var parentDepth = 0;
+        if (hasLowerBound && hasUpperBound)
         {
-            return includeLowerBound && includeUpperBound
-                ? VisitMatching(lowerBound, includeDescendants: false, visitor)
-                : 0;
+            var common = lowerBound.CommonPrefixLength(upperBound);
+            if (common == lowerBound.Length && common == upperBound.Length)
+            {
+                return includeLowerBound && includeUpperBound
+                    ? VisitMatching(lowerBound, includeDescendants: false, sink)
+                    : 0;
+            }
+
+            // All keys in the interval share the common prefix. Skip complete
+            // ancestors only. The first partial segment still needs both bounds.
+            var offset = 0;
+            while (offset < common)
+            {
+                if (!start.TryGetChild(lowerBound[offset], out var child))
+                {
+                    return 0;
+                }
+
+                var segment = child.Segment.AsSpan();
+                if (segment.Length > common - offset)
+                {
+                    break;
+                }
+                if (!segment.SequenceEqual(lowerBound.Slice(offset, segment.Length)))
+                {
+                    return 0;
+                }
+
+                parentDepth = offset;
+                offset += segment.Length;
+                start = child;
+            }
         }
 
         if (!hasLowerBound && !hasUpperBound)
         {
-            VisitSubtree(_root, visitor);
+            VisitSubtree(_root, sink);
             return _root.SubtreeValueCount;
         }
 
@@ -312,8 +437,8 @@ internal sealed class AdaptiveRadixTree<TItem>
         try
         {
             stack.Push(
-                _root,
-                depth: 0,
+                start,
+                parentDepth,
                 BoundRelation.Equal,
                 BoundRelation.Equal);
             while (stack.TryPop(out var frame))
@@ -356,7 +481,7 @@ internal sealed class AdaptiveRadixTree<TItem>
                 {
                     if (terminalIncluded)
                     {
-                        node.VisitValues(visitor);
+                        node.VisitValues(sink);
                         visited += node.ValueCount;
                     }
 
@@ -373,14 +498,14 @@ internal sealed class AdaptiveRadixTree<TItem>
                     && upperDescendantsIncluded
                     && (node.ValueCount == 0 || terminalIncluded))
                 {
-                    VisitSubtree(node, visitor);
+                    VisitSubtree(node, sink);
                     visited += node.SubtreeValueCount;
                     continue;
                 }
 
                 if (terminalIncluded)
                 {
-                    node.VisitValues(visitor);
+                    node.VisitValues(sink);
                     visited += node.ValueCount;
                 }
 
@@ -549,52 +674,6 @@ internal sealed class AdaptiveRadixTree<TItem>
                 : BoundRelation.Greater;
     }
 
-    private static void AddNodeEntries(
-        Node node,
-        List<EncodedRadixEntry<TItem>> entries)
-    {
-        if (node.ValueCount == 0)
-        {
-            return;
-        }
-
-        var key = BuildKey(node);
-        if (node.HasSingleValue)
-        {
-            entries.Add(new EncodedRadixEntry<TItem>(key, node.SingleValue));
-            return;
-        }
-
-        var values = node.ListValues!;
-        for (var index = 0; index < values.Count; index++)
-        {
-            entries.Add(new EncodedRadixEntry<TItem>(key, values[index]));
-        }
-    }
-
-    private static byte[] BuildKey(Node node)
-    {
-        var length = 0;
-        Node? current = node;
-        while (current is not null)
-        {
-            length = checked(length + current.Segment.Length);
-            current = current.Parent;
-        }
-
-        var key = GC.AllocateUninitializedArray<byte>(length);
-        var offset = length;
-        Node? cursor = node;
-        while (cursor is not null)
-        {
-            offset -= cursor.Segment.Length;
-            cursor.Segment.CopyTo(key, offset);
-            cursor = cursor.Parent;
-        }
-
-        return key;
-    }
-
     private static byte[] Concat(ReadOnlySpan<byte> first, ReadOnlySpan<byte> second)
     {
         var result = GC.AllocateUninitializedArray<byte>(checked(first.Length + second.Length));
@@ -674,7 +753,7 @@ internal sealed class AdaptiveRadixTree<TItem>
         }
     }
 
-    private static void VisitSubtree(Node node, Action<TItem> visitor)
+    private static void VisitSubtree(Node node, ValueSink sink)
     {
         var stack = new PooledNodeStack();
         try
@@ -682,7 +761,7 @@ internal sealed class AdaptiveRadixTree<TItem>
             stack.Push(node);
             while (stack.TryPop(out var current))
             {
-                current.VisitValues(visitor);
+                current.VisitValues(sink);
                 current.PushChildrenDescending(ref stack);
             }
         }
@@ -1056,34 +1135,15 @@ internal sealed class AdaptiveRadixTree<TItem>
             return false;
         }
 
-        public void AddValuesTo(List<TItem> destination)
+        public void VisitValues(ValueSink sink)
         {
             if (_hasSingleValue)
             {
-                destination.Add(_singleValue!);
+                sink.Add(_singleValue!);
             }
             else if (_values is not null)
             {
-                destination.AddRange(_values);
-            }
-        }
-
-        public void VisitValues(Action<TItem> visitor)
-        {
-            if (_hasSingleValue)
-            {
-                visitor(_singleValue!);
-                return;
-            }
-
-            if (_values is null)
-            {
-                return;
-            }
-
-            for (var index = 0; index < _values.Count; index++)
-            {
-                visitor(_values[index]);
+                sink.AddRange(_values);
             }
         }
 
@@ -1247,32 +1307,22 @@ internal sealed class AdaptiveRadixTree<TItem>
 
                     break;
                 case ChildShape.Node48:
-                    for (var key = byte.MaxValue; key >= 0; key--)
+                    for (var key = (int)byte.MaxValue; key >= 0; key--)
                     {
                         var encodedSlot = _index![key];
                         if (encodedSlot != 0)
                         {
                             stack.Push(_children![encodedSlot - 1]!);
                         }
-
-                        if (key == 0)
-                        {
-                            break;
-                        }
                     }
 
                     break;
                 case ChildShape.Node256:
-                    for (var key = byte.MaxValue; key >= 0; key--)
+                    for (var key = (int)byte.MaxValue; key >= 0; key--)
                     {
                         if (_denseChildren![key] is { } child)
                         {
                             stack.Push(child);
-                        }
-
-                        if (key == 0)
-                        {
-                            break;
                         }
                     }
 
@@ -1293,32 +1343,22 @@ internal sealed class AdaptiveRadixTree<TItem>
 
                     break;
                 case ChildShape.Node48:
-                    for (var key = byte.MaxValue; key >= 0; key--)
+                    for (var key = (int)byte.MaxValue; key >= 0; key--)
                     {
                         var encodedSlot = _index![key];
                         if (encodedSlot != 0)
                         {
                             stack.Push(_children![encodedSlot - 1]!);
                         }
-
-                        if (key == 0)
-                        {
-                            break;
-                        }
                     }
 
                     break;
                 case ChildShape.Node256:
-                    for (var key = byte.MaxValue; key >= 0; key--)
+                    for (var key = (int)byte.MaxValue; key >= 0; key--)
                     {
                         if (_denseChildren![key] is { } child)
                         {
                             stack.Push(child);
-                        }
-
-                        if (key == 0)
-                        {
-                            break;
                         }
                     }
 
@@ -1503,7 +1543,6 @@ internal sealed class AdaptiveRadixTree<TItem>
                 throw new InvalidOperationException("The Node48 child storage is full.");
             }
 
-            _keys![slot] = key;
             _children![slot] = node;
             _index[key] = checked((byte)(slot + 1));
             Count++;
@@ -1536,7 +1575,7 @@ internal sealed class AdaptiveRadixTree<TItem>
         private void DemoteToNode48()
         {
             var oldDense = _denseChildren!;
-            _keys = new byte[48];
+            _keys = null;
             _children = new Node?[48];
             _index = new byte[256];
             var slot = 0;
@@ -1544,7 +1583,6 @@ internal sealed class AdaptiveRadixTree<TItem>
             {
                 if (oldDense[key] is not null)
                 {
-                    _keys[slot] = (byte)key;
                     _children[slot] = oldDense[key];
                     _index[key] = checked((byte)(slot + 1));
                     slot++;
@@ -1622,13 +1660,12 @@ internal sealed class AdaptiveRadixTree<TItem>
         {
             var oldKeys = _keys!;
             var oldChildren = _children!;
-            _keys = new byte[48];
+            _keys = null;
             _children = new Node?[48];
             _index = new byte[256];
             for (var slot = 0; slot < Count; slot++)
             {
                 var key = oldKeys[slot];
-                _keys[slot] = key;
                 _children[slot] = oldChildren[slot];
                 _index[key] = checked((byte)(slot + 1));
             }
@@ -1639,11 +1676,13 @@ internal sealed class AdaptiveRadixTree<TItem>
         private void PromoteToNode256()
         {
             _denseChildren = new Node?[256];
-            for (var slot = 0; slot < _children!.Length; slot++)
+            // Node48 already maps every edge byte to its encoded slot.
+            for (var key = 0; key < _index!.Length; key++)
             {
-                if (_children[slot] is not null)
+                var slot = _index[key];
+                if (slot != 0)
                 {
-                    _denseChildren[_keys![slot]] = _children[slot];
+                    _denseChildren[key] = _children![slot - 1];
                 }
             }
 
@@ -1659,7 +1698,9 @@ internal sealed class AdaptiveRadixTree<TItem>
                 ?? throw new InvalidOperationException("The requested child does not exist.");
             _denseChildren[key] = null;
             Count--;
-            if (Count <= 48)
+            // Keep space between growth and shrink thresholds. Alternating
+            // inserts and removals at a boundary should not reallocate every time.
+            if (Count <= 36)
             {
                 DemoteToNode48();
             }
@@ -1678,10 +1719,9 @@ internal sealed class AdaptiveRadixTree<TItem>
             var slot = encodedSlot - 1;
             var removed = _children![slot]!;
             _index[key] = 0;
-            _keys![slot] = default;
-            _children[slot] = null;
+            _children![slot] = null;
             Count--;
-            if (Count <= 16)
+            if (Count <= 12)
             {
                 DemoteToSmall(16, ChildShape.Node16);
             }
@@ -1709,7 +1749,7 @@ internal sealed class AdaptiveRadixTree<TItem>
 
             keys[Count] = default;
             children[Count] = null;
-            if (_shape == ChildShape.Node16 && Count <= 4)
+            if (_shape == ChildShape.Node16 && Count <= 3)
             {
                 Array.Resize(ref _keys, 4);
                 Array.Resize(ref _children, 4);
@@ -1729,5 +1769,3 @@ internal sealed class AdaptiveRadixTree<TItem>
         }
     }
 }
-
-internal readonly record struct EncodedRadixEntry<TItem>(byte[] Key, TItem Item);
