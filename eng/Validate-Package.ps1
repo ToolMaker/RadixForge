@@ -22,7 +22,17 @@ if (-not (Test-Path -LiteralPath $packagePath -PathType Leaf)) {
     throw "Package not found: $packagePath"
 }
 
-$smokeRoot = Join-Path ([System.IO.Path]::GetTempPath()) "RadixForge.PackageSmoke.$([Guid]::NewGuid().ToString('N'))"
+$symbolPath = Join-Path $packageDirectoryPath "RadixForge.$PackageVersion.snupkg"
+if (-not (Test-Path -LiteralPath $symbolPath -PathType Leaf)) {
+    throw "Symbol package not found: $symbolPath"
+}
+
+$tempParent = Get-Item -LiteralPath ([System.IO.Path]::TrimEndingDirectorySeparator([System.IO.Path]::GetTempPath()))
+if ($tempParent.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+    throw "The smoke test requires a temporary directory without redirection."
+}
+$smokeRoot = Join-Path $tempParent.FullName "RadixForge.PackageSmoke.$([Guid]::NewGuid().ToString('N'))"
+$ownedRoot = New-Item -ItemType Directory -Path $smokeRoot -ErrorAction Stop
 $originalNuGetPackages = $env:NUGET_PACKAGES
 
 try {
@@ -79,17 +89,45 @@ if (!contains.FindContaining("substring").SequenceEqual([1])
     throw new InvalidOperationException("Adaptive substring lookup failed.");
 }
 
+using var background = new AdaptiveGramIndex<int>(new AdaptiveGramIndexOptions
+{
+    CompactInBackground = true,
+    AutomaticCompactionThreshold = 2,
+    BackgroundMutationLimit = 8
+});
+background.Upsert(1, "old value");
+background.Upsert(2, "second value");
+background.Upsert(1, "new value");
+background.Remove(2);
+if (!background.FindContaining("new").SequenceEqual([1]) || background.AnyContaining("old"))
+{
+    throw new InvalidOperationException("Pending edits were not visible.");
+}
+
+await background.CompactAsync().WaitAsync(TimeSpan.FromSeconds(30));
+if (background.LastBackgroundCompactionError is not null || background.PendingMutationCount != 0
+    || !background.FindContaining("value").SequenceEqual([1]) || background.AnyContaining("second"))
+{
+    throw new InvalidOperationException("Background compaction failed.");
+}
+
 Console.WriteLine("RadixForge package smoke test passed.");
 '@
     [System.IO.File]::WriteAllText($programPath, $program)
 
-    dotnet run --project $projectPath --configuration Release
+    dotnet run --project $projectPath --configuration Release --no-restore
     if ($LASTEXITCODE -ne 0) { throw 'The package smoke test failed.' }
 }
 finally {
     $env:NUGET_PACKAGES = $originalNuGetPackages
 
     if (Test-Path -LiteralPath $smokeRoot -PathType Container) {
-        Remove-Item -LiteralPath $smokeRoot -Recurse -Force
+        $root = Get-Item -LiteralPath $smokeRoot -Force
+        if ($root.FullName -cne $ownedRoot.FullName -or $root.Parent.FullName -cne $tempParent.FullName -or
+            ($root.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -or
+            (Get-ChildItem -LiteralPath $root.FullName -Force -Recurse -Attributes ReparsePoint)) {
+            throw "Unexpected path or link in the package smoke directory."
+        }
+        Remove-Item -LiteralPath $root.FullName -Recurse -Force
     }
 }

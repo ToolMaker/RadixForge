@@ -7,7 +7,7 @@
     <Authors>AgileCoding</Authors>
     <Copyright>Copyright © 2026 AgileCoding</Copyright>
     <Product>RadixForge</Product>
-    <VersionPrefix>1.1.0</VersionPrefix>
+    <VersionPrefix>1.2.0</VersionPrefix>
     <AssemblyName>RadixForge</AssemblyName>
     <RootNamespace>RadixForge</RootNamespace>
     <Description>Concurrent in-memory adaptive radix and substring indexes for exact, prefix, ordered range, and ordinal contains lookup on .NET 10.</Description>
@@ -18,13 +18,14 @@
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageTags>index;radix-tree;adaptive-radix-tree;trie;prefix-search;range-index;substring-search;contains;trigram;multi-value;in-memory;net10</PackageTags>
-    <PackageReleaseNotes>Adds AdaptiveGramIndex for concurrent mutable ordinal substring search using packed UTF-16 trigrams, adaptive postings, verified candidates, bounded mutation overlays, and scan fallback.</PackageReleaseNotes>
+    <PackageReleaseNotes>Faster substring indexing, adaptive incremental compaction, optional bounded background rebuilds, and lower-allocation range and UTF-16 operations.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <DebugType>portable</DebugType>
     <Deterministic>true</Deterministic>
     <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>1.1.0</PackageValidationBaselineVersion>
     <AnalysisLevel>10.0-all</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

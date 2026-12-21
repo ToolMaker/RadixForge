@@ -2,6 +2,26 @@
 
 All notable changes to this package are documented here.
 
+## 1.2.0 - 2026-12-21
+
+### Added
+
+- `AdaptiveGramIndex<TItem>.CompactAsync()` and optional automatic background
+  compaction with bounded concurrent edits, shared work and error reporting.
+- Regression tests for snapshot publication, recovery, concurrent edits,
+  sparse and bitmap postings, range boundaries and compaction planning.
+
+### Changed
+
+- Substring compaction now estimates the cost of patching changed postings
+  compared with rebuilding the segment. Consecutive replacements and appends
+  can share immutable sections of a sparse posting. Single-gram counts use
+  the affected span of rows when checking hidden matches.
+- Readers can search during synchronous substring builds. The automatic
+  threshold remains 4,096 pending entries.
+- Faster single-gram and short-candidate searches, fewer allocations in
+  ordinal key encoding and more efficient range traversal.
+
 ## 1.1.0 - 2026-08-23
 
 ### Added

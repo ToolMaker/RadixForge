@@ -117,8 +117,17 @@ int VisitContaining(
     CancellationToken cancellationToken = default);
 
 AdaptiveGramIndexCompactionResult Compact();
+Task CompactAsync();
+Exception? LastBackgroundCompactionError { get; }
 void Clear();
 ```
 
 The substring index uses `StringComparison.Ordinal`, indexes three UTF-16 code
-units per gram, scans shorter needles, and verifies every candidate.
+units per gram and uses the posting directly for a single gram. It scans
+one- and two-unit needles and verifies candidates for longer needles.
+
+Automatic compaction is synchronous by default. Set
+`AdaptiveGramIndexOptions.CompactInBackground` to enable background builds.
+`BackgroundMutationLimit` defaults to 8,192 and bounds additional edits per
+pass. See [background compaction](substring-search.md#background-compaction)
+for visibility, cancellation and failure behavior.

@@ -1,5 +1,18 @@
 # Release checklist
 
+## Version 1.2.0 adaptive compaction
+
+- [x] Run the Release build, formatting checks and all 174 tests.
+- [x] Run the six benchmark validators, including the range adapters.
+- [x] Check the package API against the published 1.1.0 baseline.
+- [x] Build the .NET 10 package and portable symbols.
+- [x] Install from a local feed with an empty cache and test synchronous
+  and asynchronous compaction, removal, exact, prefix and range lookups.
+- [ ] Merge the reviewed revision into `main` and verify CI.
+- [ ] Publish GitHub release `v1.2.0` to trigger trusted NuGet publishing.
+- [ ] Verify package and symbols on NuGet.org and repeat the consumer
+  check using the public 1.2.0 package.
+
 ## Version 1.1.0 adaptive substring index
 
 - [x] Add the generic production `AdaptiveGramIndex<TItem>` API.
@@ -12,9 +25,9 @@
 - [x] Add the validator to CI and NuGet publication gates.
 - [x] Update XML docs, package metadata, README, guides, and changelog.
 - [x] Pack and validate `RadixForge.1.1.0` from a clean consumer.
-- [ ] Push the feature branch and merge it to `main`.
-- [ ] Publish GitHub release/tag `v1.1.0` to trigger trusted NuGet publishing.
-- [ ] Install `RadixForge 1.1.0` from NuGet.org and run the consumer smoke test.
+- [x] Merge the feature into `main`.
+- [x] Publish GitHub release/tag `v1.1.0` to trigger trusted NuGet publishing.
+- [x] Install `RadixForge 1.1.0` from NuGet.org and run the consumer smoke test.
 
 ## Historical first-release gate
 

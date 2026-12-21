@@ -11,27 +11,27 @@ namespace RadixForge;
 /// <remarks>
 /// Each item identifies one indexed string and can be inserted or replaced with
 /// <see cref="Upsert" />. Queries use exact <see cref="StringComparison.Ordinal" />
-/// semantics. Trigram postings only select candidates; every candidate is verified
-/// with the runtime string implementation, so collisions and overlapping grams
-/// cannot produce false results.
+/// semantics. Each posting identifies exact matches of one UTF-16 trigram.
+/// For longer substrings the runtime string implementation verifies candidates
+/// so overlapping or out-of-order grams cannot produce false results.
 ///
 /// Committed data is immutable. Mutations are held in a small scanned overlay with
 /// tombstones until automatic or explicit compaction builds a replacement segment.
 /// The index stores strong references to both items and strings.
 /// </remarks>
 /// <typeparam name="TItem">The stable identifier or value returned by queries.</typeparam>
-public sealed class AdaptiveGramIndex<TItem> : IDisposable
+public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
     where TItem : notnull
 {
     /// <summary>The number of UTF-16 code units in each indexed gram.</summary>
     public const int IndexedGramLength = 3;
 
     private readonly int _automaticCompactionThreshold;
-    private readonly Dictionary<TItem, string> _delta;
+    private Dictionary<TItem, string> _delta;
     private readonly IEqualityComparer<TItem> _itemEqualityComparer;
     private readonly ReaderWriterLockSlim _lock = new();
     private readonly double _scanFallbackRatio;
-    private readonly HashSet<TItem> _tombstones;
+    private HiddenSlots _tombstones = new();
     private int _count;
     private int _disposed;
     private Segment _main;
@@ -62,11 +62,18 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
                 "The scan fallback ratio must be greater than zero and at most one.");
         }
 
+        if (resolvedOptions.BackgroundMutationLimit <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options), resolvedOptions.BackgroundMutationLimit, "Background mutation limit must be positive.");
+        }
+
+        _automaticBackground = resolvedOptions.CompactInBackground;
+        _backgroundMutationLimit = resolvedOptions.BackgroundMutationLimit;
         _automaticCompactionThreshold = resolvedOptions.AutomaticCompactionThreshold;
         _scanFallbackRatio = resolvedOptions.ScanFallbackRatio;
         _itemEqualityComparer = itemEqualityComparer ?? EqualityComparer<TItem>.Default;
         _delta = new Dictionary<TItem, string>(_itemEqualityComparer);
-        _tombstones = new HashSet<TItem>(_itemEqualityComparer);
         _main = Segment.CreateEmpty(_itemEqualityComparer);
     }
 
@@ -188,6 +195,7 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
             _delta.Clear();
             _tombstones.Clear();
             _count = 0;
+            Volatile.Write(ref _lastBackgroundError, null);
         }
         finally
         {
@@ -199,15 +207,8 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
     public AdaptiveGramIndexCompactionResult Compact()
     {
         ThrowIfDisposed();
-        _lock.EnterWriteLock();
-        try
-        {
-            return CompactCore();
-        }
-        finally
-        {
-            _lock.ExitWriteLock();
-        }
+        using var writer = new WriterReservation(_lock);
+        return CompactCore();
     }
 
     /// <summary>Counts visible strings containing the supplied substring.</summary>
@@ -242,19 +243,32 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
             return;
         }
 
+        Task? active;
         _lock.EnterWriteLock();
         try
         {
+            active = _background?.Completion.Task;
             _main = Segment.CreateEmpty(_itemEqualityComparer);
             _delta.Clear();
             _tombstones.Clear();
             _count = 0;
+            Volatile.Write(ref _lastBackgroundError, null);
         }
         finally
         {
             _lock.ExitWriteLock();
-            _lock.Dispose();
         }
+
+        if (active is not null)
+        {
+            // Publication needs this lock. Drain outside it, then rendezvous with
+            // the worker after it has retired the completion under the lock.
+            active.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing).GetAwaiter().GetResult();
+            _lock.EnterWriteLock();
+            _lock.ExitWriteLock();
+        }
+
+        _lock.Dispose();
     }
 
     /// <summary>Returns a snapshot of items whose strings contain the substring.</summary>
@@ -275,7 +289,9 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
         _lock.EnterReadLock();
         try
         {
-            var initialCapacity = Math.Min(Math.Min(_count, maxResults), 256);
+            var initialCapacity = substring.Length == IndexedGramLength && _tombstones.Count == 0
+                ? 0
+                : Math.Min(Math.Min(_count, maxResults), 256);
             var results = new List<TItem>(initialCapacity);
             SearchVisibleCore(
                 substring,
@@ -298,28 +314,31 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(item);
 
-        _lock.EnterWriteLock();
+        using var writer = EnterMutation();
         try
         {
-            if (!ContainsVisibleCore(item))
+            var committed = _main.TryGetSlot(item, out var slot);
+            if (!_delta.Remove(item) && (!committed || _tombstones.Contains(slot)))
             {
                 return false;
             }
 
-            _delta.Remove(item);
-            if (_main.ContainsItem(item))
+            if (committed)
             {
-                _tombstones.Add(item);
+                _tombstones.Add(slot, _main.Count);
             }
 
             _count--;
-            CompactIfNeeded();
-            return true;
+            RecordChange(item);
+            ScheduleIfNeeded();
         }
         finally
         {
             _lock.ExitWriteLock();
         }
+
+        writer.CompactIfNeeded(this);
+        return true;
     }
 
     /// <summary>Adds an item only when it is not currently visible.</summary>
@@ -330,7 +349,7 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(text);
 
-        _lock.EnterWriteLock();
+        using var writer = EnterMutation();
         try
         {
             if (ContainsVisibleCore(item))
@@ -340,13 +359,16 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
 
             _delta.Add(item, text);
             _count++;
-            CompactIfNeeded();
-            return true;
+            RecordChange(item);
+            ScheduleIfNeeded();
         }
         finally
         {
             _lock.ExitWriteLock();
         }
+
+        writer.CompactIfNeeded(this);
+        return true;
     }
 
     /// <summary>Gets the currently visible string associated with an item.</summary>
@@ -363,13 +385,7 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
                 return true;
             }
 
-            if (_tombstones.Contains(item))
-            {
-                text = null;
-                return false;
-            }
-
-            return _main.TryGetText(item, out text);
+            return _main.TryGetText(item, _tombstones, out text);
         }
         finally
         {
@@ -385,17 +401,20 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(text);
 
-        _lock.EnterWriteLock();
+        using var writer = EnterMutation();
+        bool added;
         try
         {
-            var added = UpsertCore(item, text);
-            CompactIfNeeded();
-            return added;
+            added = UpsertCore(item, text);
+            ScheduleIfNeeded();
         }
         finally
         {
             _lock.ExitWriteLock();
         }
+
+        writer.CompactIfNeeded(this);
+        return added;
     }
 
     /// <summary>Upserts a sequence atomically with respect to readers.</summary>
@@ -472,56 +491,123 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
             return new AdaptiveGramIndexCompactionResult(0, 0, 0, _count);
         }
 
-        var addedCount = 0;
-        var updatedCount = 0;
-        foreach (var item in _delta.Keys)
+        var (replacement, result) = _main.Rebuild(_delta, _tombstones, _count);
+
+        // The published segment and overlay are still valid for readers during
+        // construction. Only the handoff invalidates the current slot numbers.
+        _lock.EnterWriteLock();
+        try
         {
-            if (_main.ContainsItem(item))
-            {
-                updatedCount++;
-            }
-            else
-            {
-                addedCount++;
-            }
+            ResetOverlay();
+            _main = replacement;
+            Volatile.Write(ref _lastBackgroundError, null);
+        }
+        finally
+        {
+            _lock.ExitWriteLock();
         }
 
-        var removedCount = 0;
-        foreach (var item in _tombstones)
-        {
-            if (!_delta.ContainsKey(item))
-            {
-                removedCount++;
-            }
-        }
-
-        var visible = new List<KeyValuePair<TItem, string>>(_count);
-        _main.CopyVisibleTo(visible, _tombstones);
-        visible.AddRange(_delta);
-        var replacement = Segment.Build(visible, _itemEqualityComparer);
-
-        _main = replacement;
-        _delta.Clear();
-        _tombstones.Clear();
-        return new AdaptiveGramIndexCompactionResult(
-            addedCount,
-            updatedCount,
-            removedCount,
-            _count);
+        return result;
     }
 
-    private void CompactIfNeeded()
+    private void ResetOverlay()
     {
-        if (_automaticCompactionThreshold > 0
-            && _delta.Count + _tombstones.Count >= _automaticCompactionThreshold)
+        // Drop a one-off bulk allocation without walking all its entries under
+        // the publication lock. Ordinary writes reuse the existing allocation.
+        var usual = Math.Max(_automaticCompactionThreshold, AdaptiveGramIndexOptions.DefaultAutomaticCompactionThreshold);
+        if (_delta.Count > 2L * usual)
         {
-            CompactCore();
+            _delta = new Dictionary<TItem, string>(usual, _itemEqualityComparer);
         }
+        else
+        {
+            _delta.Clear();
+        }
+
+        _tombstones.Clear();
+    }
+
+    private WriterReservation EnterMutation(int items = 1)
+    {
+        while (true)
+        {
+            var writer = AcquireWriter(items);
+            if (_disposed != 0)
+            {
+                _lock.ExitWriteLock();
+                writer.Dispose();
+                ThrowIfDisposed();
+            }
+
+            if (_background is not { } pass || items <= _backgroundMutationLimit - pass.Admitted)
+            {
+                return writer;
+            }
+
+            // Never block a publishing worker, nor split a range into partial writes.
+            _lock.ExitWriteLock();
+            writer.Dispose();
+            pass.Completion.Task.GetAwaiter().GetResult();
+            ThrowIfDisposed();
+        }
+    }
+
+    private WriterReservation AcquireWriter(int items)
+    {
+        // One item can contribute at most one pending value and one tombstone.
+        // Keep the uncontended path to a single write lock when compaction is
+        // impossible. Check the bound under the lock, before any mutation.
+        if (_lock.TryEnterWriteLock(0))
+        {
+            if (_automaticBackground || _automaticCompactionThreshold == 0
+                || _delta.Count + (long)_tombstones.Count + 2L * items < _automaticCompactionThreshold)
+            {
+                return default;
+            }
+
+            _lock.ExitWriteLock();
+        }
+
+        // A queued upgradeable reader waits behind a rebuild without preventing
+        // other readers from searching the still-valid segment and overlay.
+        var writer = new WriterReservation(_lock);
+        try
+        {
+            _lock.EnterWriteLock();
+            return writer;
+        }
+        catch
+        {
+            writer.Dispose();
+            throw;
+        }
+    }
+
+    private readonly ref struct WriterReservation
+    {
+        private readonly ReaderWriterLockSlim? _gate;
+
+        public WriterReservation(ReaderWriterLockSlim gate)
+        {
+            _gate = gate;
+            _gate.EnterUpgradeableReadLock();
+        }
+
+        public void CompactIfNeeded(AdaptiveGramIndex<TItem> index)
+        {
+            if (_gate is not null && !index._automaticBackground && index._automaticCompactionThreshold > 0
+                && index._delta.Count + (long)index._tombstones.Count >= index._automaticCompactionThreshold)
+            {
+                index.CompactCore();
+            }
+        }
+
+        public void Dispose() => _gate?.ExitUpgradeableReadLock();
     }
 
     private bool ContainsVisibleCore(TItem item) =>
         _delta.ContainsKey(item)
-        || (!_tombstones.Contains(item) && _main.ContainsItem(item));
+        || (_main.TryGetSlot(item, out var slot) && !_tombstones.Contains(slot));
 
     private int SearchVisibleCore(
         string substring,
@@ -531,6 +617,11 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (substring.Length == 0 && results is null && visitor is null)
+        {
+            return Math.Min(_count, maxResults);
+        }
+
         var matched = _main.Search(
             substring,
             _tombstones,
@@ -574,13 +665,15 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
 
     private bool UpsertCore(TItem item, string text)
     {
-        var added = !ContainsVisibleCore(item);
-        if (_main.ContainsItem(item))
+        var committed = _main.TryGetSlot(item, out var slot);
+        var added = (!committed || _tombstones.Contains(slot)) && !_delta.ContainsKey(item);
+        if (committed)
         {
-            _tombstones.Add(item);
+            _tombstones.Add(slot, _main.Count);
         }
 
         _delta[item] = text;
+        RecordChange(item);
         if (added)
         {
             _count++;
@@ -598,7 +691,7 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
             return 0;
         }
 
-        _lock.EnterWriteLock();
+        using var writer = EnterMutation(materialized.Count);
         try
         {
             foreach (var (item, text) in materialized)
@@ -606,41 +699,186 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
                 UpsertCore(item, text);
             }
 
-            CompactIfNeeded();
-            return materialized.Count;
+            ScheduleIfNeeded();
         }
         finally
         {
             _lock.ExitWriteLock();
         }
+
+        writer.CompactIfNeeded(this);
+        return materialized.Count;
     }
 
-    private sealed class Posting
+    // Slot numbers remain stable until the next compaction. A lazily allocated bit
+    // per committed row avoids hashing every item key on scans after a single edit.
+    private sealed class HiddenSlots
     {
-        public required int Count { get; init; }
+        private ulong[]? _words;
 
-        public ulong[]? Dense { get; init; }
+        public int Count { get; private set; }
+        public int First { get; private set; } = int.MaxValue;
+        public int End { get; private set; }
+        public bool IsInterval => Count > 0 && End - First == Count;
 
-        public int[]? Sparse { get; init; }
+        public void Add(int slot, int capacity)
+        {
+            _words ??= new ulong[(capacity + 63L) / 64L];
+            ref var word = ref _words[slot >> 6];
+            var mask = 1UL << (slot & 63);
+            if ((word & mask) == 0)
+            {
+                word |= mask;
+                First = Math.Min(First, slot);
+                End = Math.Max(End, slot + 1);
+                Count++;
+            }
+        }
+
+        public void Clear()
+        {
+            _words = null;
+            Count = 0;
+            First = int.MaxValue;
+            End = 0;
+        }
+
+        public HiddenSlots Snapshot() => new()
+        {
+            _words = _words?.ToArray(),
+            Count = Count,
+            First = First,
+            End = End
+        };
+
+        public bool Contains(int slot) =>
+            _words is not null && (_words[slot >> 6] & (1UL << (slot & 63))) != 0;
+
+        public ulong Word(int index) => _words?[index] ?? 0;
+
+        // The common prefix retains its unmasked slots in both segments.
+        // Outside it we must remove the whole old tail or populate the new one.
+        public IEnumerable<int> ChangedSlots(int common, int length)
+        {
+            var limit = Math.Min(End, common);
+            for (var i = First >> 6; i <= (limit - 1) >> 6; i++)
+            {
+                var bits = Word(i);
+                while (bits != 0)
+                {
+                    var slot = (i << 6) + BitOperations.TrailingZeroCount(bits);
+                    if (slot >= limit)
+                    {
+                        break;
+                    }
+
+                    yield return slot;
+                    bits &= bits - 1;
+                }
+            }
+
+            for (var i = common; i < length; i++)
+            {
+                yield return i;
+            }
+        }
     }
 
-    private sealed class Segment
+    // Private to the builder until the entire segment is published. Convert a growing
+    // list to a bitmap as soon as the bitmap would take no more space.
+    private partial class Posting
+    {
+        public int Count { get; private set; }
+
+        public ulong[]? Dense { get; private set; }
+
+        public int[]? Sparse { get; private set; }
+
+        public void Add(int slot, int wordCount)
+        {
+            if (Dense is { } words)
+            {
+                ref var word = ref words[slot >> 6];
+                var mask = 1UL << (slot & 63);
+                if ((word & mask) == 0)
+                {
+                    word |= mask;
+                    Count++;
+                }
+
+                return;
+            }
+
+            // Documents arrive in slot order. Only the last entry can be a duplicate.
+            var ids = Sparse;
+            if (ids is null)
+            {
+                Sparse = [slot];
+                Count = 1;
+                return;
+            }
+
+            if (ids[Count - 1] == slot)
+            {
+                return;
+            }
+
+            if (Count + 1 >= wordCount * 2)
+            {
+                var bits = new ulong[wordCount];
+                for (var i = 0; i < Count; i++)
+                {
+                    var id = ids[i];
+                    bits[id >> 6] |= 1UL << (id & 63);
+                }
+
+                bits[slot >> 6] |= 1UL << (slot & 63);
+                Dense = bits;
+                Sparse = null;
+            }
+            else
+            {
+                if (Count == ids.Length)
+                {
+                    Array.Resize(ref ids, Math.Min(Count * 2, wordCount * 2));
+                    Sparse = ids;
+                }
+
+                ids[Count] = slot;
+            }
+
+            Count++;
+        }
+
+        public void TrimExcess()
+        {
+            if (Sparse is { } ids && ids.Length > Count)
+            {
+                Sparse = ids.AsSpan(0, Count).ToArray();
+            }
+        }
+    }
+
+    private sealed partial class Segment
     {
         private readonly Dictionary<TItem, int> _itemSlots;
         private readonly TItem[] _items;
         private readonly Dictionary<ulong, Posting> _postings;
         private readonly string[] _texts;
+        private readonly long _windowCount;
 
         private Segment(
             TItem[] items,
             string[] texts,
             Dictionary<TItem, int> itemSlots,
-            Dictionary<ulong, Posting> postings)
+            Dictionary<ulong, Posting> postings,
+            long windowCount)
         {
             _items = items;
             _texts = texts;
             _itemSlots = itemSlots;
             _postings = postings;
+            _windowCount = windowCount;
         }
 
         public static Segment Build(
@@ -650,9 +888,9 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
             var items = new TItem[entries.Count];
             var texts = new string[entries.Count];
             var itemSlots = new Dictionary<TItem, int>(entries.Count, itemEqualityComparer);
-            var postingBuilders = new Dictionary<ulong, List<int>>();
-            var uniqueGrams = new HashSet<ulong>();
-
+            var postings = new Dictionary<ulong, Posting>();
+            var wordCount = (int)((entries.Count + 63L) / 64L);
+            long windowCount = 0;
             for (var slot = 0; slot < entries.Count; slot++)
             {
                 var (item, text) = entries[slot];
@@ -660,27 +898,28 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
                 texts[slot] = text;
                 itemSlots.Add(item, slot);
 
-                uniqueGrams.Clear();
+                windowCount += Windows(text);
                 var textSpan = text.AsSpan();
                 for (var offset = 0; offset <= textSpan.Length - IndexedGramLength; offset++)
                 {
-                    uniqueGrams.Add(PackTrigram(textSpan, offset));
-                }
-
-                foreach (var gram in uniqueGrams)
-                {
-                    if (!postingBuilders.TryGetValue(gram, out var posting))
+                    var gram = PackTrigram(textSpan, offset);
+                    if (!postings.TryGetValue(gram, out var posting))
                     {
-                        posting = [];
-                        postingBuilders.Add(gram, posting);
+                        posting = new Posting();
+                        postings.Add(gram, posting);
                     }
 
-                    posting.Add(slot);
+                    posting.Add(slot, wordCount);
                 }
             }
 
-            var postings = BuildPostings(postingBuilders, entries.Count);
-            return new Segment(items, texts, itemSlots, postings);
+            postings.TrimExcess();
+            foreach (var posting in postings.Values)
+            {
+                posting.TrimExcess();
+            }
+
+            return new Segment(items, texts, itemSlots, postings, windowCount);
         }
 
         public static Segment CreateEmpty(IEqualityComparer<TItem> itemEqualityComparer) =>
@@ -688,17 +927,20 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
                 [],
                 [],
                 new Dictionary<TItem, int>(itemEqualityComparer),
-                []);
+                [],
+                0);
 
-        public bool ContainsItem(TItem item) => _itemSlots.ContainsKey(item);
+        public int Count => _items.Length;
+
+        public bool TryGetSlot(TItem item, out int slot) => _itemSlots.TryGetValue(item, out slot);
 
         public void CopyVisibleTo(
             List<KeyValuePair<TItem, string>> destination,
-            HashSet<TItem> tombstones)
+            HiddenSlots tombstones)
         {
             for (var slot = 0; slot < _items.Length; slot++)
             {
-                if (!tombstones.Contains(_items[slot]))
+                if (!tombstones.Contains(slot))
                 {
                     destination.Add(new KeyValuePair<TItem, string>(_items[slot], _texts[slot]));
                 }
@@ -707,7 +949,7 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
 
         public int Search(
             string substring,
-            HashSet<TItem> tombstones,
+            HiddenSlots tombstones,
             double scanFallbackRatio,
             int maxResults,
             List<TItem>? results,
@@ -728,6 +970,15 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
                     results,
                     visitor,
                     cancellationToken);
+            }
+
+            // A trigram preserves all three UTF-16 units. Its posting contains
+            // each committed row once. Longer literals still require ordinal verification.
+            if (substring.Length == IndexedGramLength)
+            {
+                return _postings.TryGetValue(PackTrigram(substring, 0), out var exact)
+                    ? SearchTrigram(exact, tombstones, maxResults, results, visitor, cancellationToken)
+                    : 0;
             }
 
             var grams = GetDistinctGrams(substring, out var distinctCount);
@@ -782,9 +1033,9 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
             }
         }
 
-        public bool TryGetText(TItem item, out string? text)
+        public bool TryGetText(TItem item, HiddenSlots tombstones, out string? text)
         {
-            if (_itemSlots.TryGetValue(item, out var slot))
+            if (_itemSlots.TryGetValue(item, out var slot) && !tombstones.Contains(slot))
             {
                 text = _texts[slot];
                 return true;
@@ -794,32 +1045,105 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
             return false;
         }
 
-        private static Dictionary<ulong, Posting> BuildPostings(
-            Dictionary<ulong, List<int>> postingBuilders,
-            int documentCount)
+        private int SearchTrigram(
+            Posting posting,
+            HiddenSlots tombstones,
+            int limit,
+            List<TItem>? results,
+            Action<TItem>? visitor,
+            CancellationToken cancellationToken)
         {
-            var postings = new Dictionary<ulong, Posting>(postingBuilders.Count);
-            var wordCount = checked((int)((documentCount + 63L) / 64L));
-            var denseBytes = (long)wordCount * sizeof(ulong);
-            foreach (var (gram, ids) in postingBuilders)
+            var countOnly = results is null && visitor is null;
+            if (tombstones.Count == 0)
             {
-                if ((long)ids.Count * sizeof(int) >= denseBytes)
+                var size = Math.Min(posting.Count, limit);
+                if (countOnly)
                 {
-                    var bits = new ulong[wordCount];
-                    foreach (var documentId in ids)
+                    return size;
+                }
+
+                results?.EnsureCapacity(size);
+            }
+
+            // A bounded count can finish from the worst possible overlap.
+            // For a contiguous mask, binary search each sparse run. For a
+            // bitmap, visit only the words that can contain hidden matches.
+            if (countOnly)
+            {
+                if (posting.Count - tombstones.Count >= limit)
+                    return limit;
+
+                if (posting.Dense is { } bitmap)
+                {
+                    var visible = posting.Count;
+                    for (var i = tombstones.First >> 6; i <= (tombstones.End - 1) >> 6; i++)
                     {
-                        bits[documentId >> 6] |= 1UL << (documentId & 63);
+                        if ((i & 63) == 0)
+                            cancellationToken.ThrowIfCancellationRequested();
+
+                        visible -= BitOperations.PopCount(bitmap[i] & tombstones.Word(i));
                     }
 
-                    postings.Add(gram, new Posting { Count = ids.Count, Dense = bits });
+                    return Math.Min(visible, limit);
                 }
-                else
+
+                if (tombstones.IsInterval)
                 {
-                    postings.Add(gram, new Posting { Count = ids.Count, Sparse = ids.ToArray() });
+                    var hidden = posting.CountSparseInterval(tombstones.First, tombstones.End);
+                    return Math.Min(posting.Count - hidden, limit);
                 }
             }
 
-            return postings;
+            var matched = 0;
+            if (posting.Dense is { } words)
+            {
+                for (var i = 0; i < words.Length; i++)
+                {
+                    if ((i & 63) == 0)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                    }
+
+                    var word = words[i] & ~tombstones.Word(i);
+                    while (word != 0)
+                    {
+                        var slot = (i << 6) + BitOperations.TrailingZeroCount(word);
+                        results?.Add(_items[slot]);
+                        visitor?.Invoke(_items[slot]);
+                        if (++matched == limit)
+                        {
+                            return matched;
+                        }
+
+                        word &= word - 1;
+                    }
+                }
+            }
+            else
+            {
+                for (var i = 0; i < posting.Count;)
+                {
+                    foreach (var slot in posting.SparseRun(i))
+                    {
+                        if ((i++ & 255) == 0)
+                        {
+                            cancellationToken.ThrowIfCancellationRequested();
+                        }
+
+                        if (!tombstones.Contains(slot))
+                        {
+                            results?.Add(_items[slot]);
+                            visitor?.Invoke(_items[slot]);
+                            if (++matched == limit)
+                            {
+                                return matched;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return matched;
         }
 
         private static int CompactDistinct(Span<ulong> sorted)
@@ -877,48 +1201,72 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
         private static int IntersectSortedInPlace(
             int[] candidates,
             int candidateCount,
-            int[] posting)
+            Posting posting)
         {
-            var candidateIndex = 0;
-            var postingIndex = 0;
-            var writeIndex = 0;
-            while (candidateIndex < candidateCount && postingIndex < posting.Length)
+            var read = 0;
+            var written = 0;
+            for (var offset = 0; offset < posting.Count && read < candidateCount;)
             {
-                var candidate = candidates[candidateIndex];
-                var posted = posting[postingIndex];
-                if (candidate == posted)
+                var run = posting.SparseRun(offset);
+                offset += run.Length;
+                if (run[^1] < candidates[read])
+                    continue;
+                if (run[0] > candidates[candidateCount - 1])
+                    break;
+
+                // Related grams often have identical runs. Keep the whole run
+                // with one vectorized comparison instead of merging individual IDs.
+                if (run.Length <= candidateCount - read && candidates.AsSpan(read, run.Length).SequenceEqual(run))
                 {
-                    candidates[writeIndex++] = candidate;
-                    candidateIndex++;
-                    postingIndex++;
+                    if (written != read)
+                        run.CopyTo(candidates.AsSpan(written));
+
+                    read += run.Length;
+                    written += run.Length;
+                    continue;
                 }
-                else if (candidate < posted)
+
+                var pos = 0;
+                while (read < candidateCount && pos < run.Length)
                 {
-                    candidateIndex++;
-                }
-                else
-                {
-                    postingIndex++;
+                    var candidate = candidates[read];
+                    var posted = run[pos];
+                    if (candidate == posted)
+                    {
+                        candidates[written++] = candidate;
+                        read++;
+                        pos++;
+                    }
+                    else if (candidate < posted)
+                    {
+                        read++;
+                    }
+                    else
+                    {
+                        pos++;
+                    }
                 }
             }
 
-            return writeIndex;
+            return written;
         }
 
+        // Keep the three low bytes separate when UInt64 folds its halves for dictionary lookup.
+        // Every UTF-16 code unit still occupies a distinct 16-bit field.
         private static ulong PackTrigram(ReadOnlySpan<char> value, int offset) =>
-            ((ulong)value[offset] << 32)
+            ((ulong)value[offset] << 40)
             | ((ulong)value[offset + 1] << 16)
             | value[offset + 2];
 
         private bool EmitIfMatched(
             int slot,
             string substring,
-            HashSet<TItem> tombstones,
+            HiddenSlots tombstones,
             List<TItem>? results,
             Action<TItem>? visitor)
         {
             var item = _items[slot];
-            if ((tombstones.Count != 0 && tombstones.Contains(item))
+            if (tombstones.Contains(slot)
                 || !_texts[slot].Contains(substring, StringComparison.Ordinal))
             {
                 return false;
@@ -931,7 +1279,7 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
 
         private int Scan(
             string substring,
-            HashSet<TItem> tombstones,
+            HiddenSlots tombstones,
             int maxResults,
             List<TItem>? results,
             Action<TItem>? visitor,
@@ -963,7 +1311,7 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private int CountScan(
             string substring,
-            HashSet<TItem> tombstones,
+            HiddenSlots tombstones,
             CancellationToken cancellationToken)
         {
             var matched = 0;
@@ -987,7 +1335,7 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
                     cancellationToken.ThrowIfCancellationRequested();
                 }
 
-                if ((tombstones.Count == 0 || !tombstones.Contains(_items[slot]))
+                if (!tombstones.Contains(slot)
                     && _texts[slot].Contains(substring, StringComparison.Ordinal))
                 {
                     matched++;
@@ -1003,7 +1351,7 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
             int postingCount,
             int shortestIndex,
             double scanFallbackRatio,
-            HashSet<TItem> tombstones,
+            HiddenSlots tombstones,
             int maxResults,
             List<TItem>? results,
             Action<TItem>? visitor,
@@ -1017,7 +1365,7 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
                 shortest.Dense.CopyTo(candidateWords, 0);
                 for (var postingIndex = 0; postingIndex < postingCount; postingIndex++)
                 {
-                    if (postingIndex == shortestIndex)
+                    if (postingIndex == shortestIndex || postings[postingIndex].Count == _texts.Length)
                     {
                         continue;
                     }
@@ -1087,7 +1435,7 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
             int postingCount,
             int shortestIndex,
             double scanFallbackRatio,
-            HashSet<TItem> tombstones,
+            HiddenSlots tombstones,
             int maxResults,
             List<TItem>? results,
             Action<TItem>? visitor,
@@ -1097,21 +1445,48 @@ public sealed class AdaptiveGramIndex<TItem> : IDisposable
             var candidates = ArrayPool<int>.Shared.Rent(shortest.Count);
             try
             {
-                shortest.Sparse!.CopyTo(candidates, 0);
+                shortest.CopySparse(candidates);
                 var candidateCount = shortest.Count;
+                const int verifyDirectly = 8;
+                const int smallCandidateSet = 48;
+                const int sparseWorkRatio = 8;
+
+                // Intersect the two rarest grams first. This avoids scanning
+                // large postings for rows that a second rare gram rules out.
+                if (candidateCount > verifyDirectly && postingCount > 2)
+                {
+                    var first = shortestIndex == 0 ? 1 : 0;
+                    var other = first;
+                    for (var i = first + 1; i < postingCount; i++)
+                    {
+                        if (i != shortestIndex && postings[i].Count < postings[other].Count)
+                            other = i;
+                    }
+
+                    (postings[first], postings[other]) = (postings[other], postings[first]);
+                }
+
+                // Verify a short candidate list directly. A bitmap test is cheap,
+                // but merging a much longer sparse posting can cost more than
+                // verifying the few remaining strings.
                 for (var postingIndex = 0;
-                     postingIndex < postingCount && candidateCount > 0;
+                     postingIndex < postingCount && candidateCount > verifyDirectly;
                      postingIndex++)
                 {
-                    if (postingIndex == shortestIndex)
+                    var posting = postings[postingIndex];
+                    if (postingIndex == shortestIndex || posting.Count == _texts.Length)
                     {
                         continue;
                     }
 
-                    var posting = postings[postingIndex];
-                    candidateCount = posting.Sparse is not null
-                        ? IntersectSortedInPlace(candidates, candidateCount, posting.Sparse)
-                        : FilterDenseInPlace(candidates, candidateCount, posting.Dense!);
+                    if (posting.Dense is { } bitmap)
+                    {
+                        candidateCount = FilterDenseInPlace(candidates, candidateCount, bitmap);
+                    }
+                    else if (candidateCount > smallCandidateSet || posting.Count <= sparseWorkRatio * candidateCount)
+                    {
+                        candidateCount = IntersectSortedInPlace(candidates, candidateCount, posting);
+                    }
                 }
 
                 if (candidateCount >= _texts.Length * scanFallbackRatio)

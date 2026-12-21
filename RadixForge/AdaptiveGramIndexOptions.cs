@@ -23,6 +23,19 @@ public sealed class AdaptiveGramIndexOptions
         = DefaultAutomaticCompactionThreshold;
 
     /// <summary>
+    /// Gets whether crossing the automatic threshold queues a background rebuild.
+    /// The default is synchronous. A zero threshold still disables automatic work.
+    /// </summary>
+    public bool CompactInBackground { get; init; }
+
+    /// <summary>
+    /// Gets the maximum number of additional point mutations admitted while a
+    /// background pass is outstanding. Writers wait outside the index lock when
+    /// this positive limit is reached. An indivisible larger range waits first.
+    /// </summary>
+    public int BackgroundMutationLimit { get; init; } = 2 * DefaultAutomaticCompactionThreshold;
+
+    /// <summary>
     /// Gets the fraction of committed values that may remain after gram
     /// intersection before the query planner uses an ordinal scan instead. The
     /// value must be greater than zero and at most one.

@@ -121,12 +121,42 @@ internal sealed class AdaptiveRadixTree<TItem>
         bool hasUpperBound,
         bool includeUpperBound)
     {
+        var start = _root;
+        if (hasLowerBound && hasUpperBound)
+        {
+            if (lowerBound.SequenceEqual(upperBound))
+            {
+                return includeLowerBound && includeUpperBound ? CountExact(lowerBound) : 0;
+            }
+
+            // Siblings before a shared path cancel when subtracting the two ranks.
+            // A bound that stops or differs inside a compressed segment still needs
+            // the existing rank logic at the parent.
+            while (!lowerBound.IsEmpty && !upperBound.IsEmpty && lowerBound[0] == upperBound[0])
+            {
+                if (!start.TryGetChild(lowerBound[0], out var child))
+                {
+                    return 0;
+                }
+
+                var segment = child.Segment.AsSpan();
+                if (!lowerBound.StartsWith(segment) || !upperBound.StartsWith(segment))
+                {
+                    break;
+                }
+
+                start = child;
+                lowerBound = lowerBound[segment.Length..];
+                upperBound = upperBound[segment.Length..];
+            }
+        }
+
         var valuesBeforeLower = hasLowerBound
-            ? CountBefore(lowerBound, includeEqual: !includeLowerBound)
+            ? CountBefore(start, lowerBound, includeEqual: !includeLowerBound)
             : 0;
         var valuesThroughUpper = hasUpperBound
-            ? CountBefore(upperBound, includeEqual: includeUpperBound)
-            : _root.SubtreeValueCount;
+            ? CountBefore(start, upperBound, includeEqual: includeUpperBound)
+            : start.SubtreeValueCount;
         var count = valuesThroughUpper - valuesBeforeLower;
         return count > 0 ? count : 0;
     }
@@ -264,6 +294,13 @@ internal sealed class AdaptiveRadixTree<TItem>
             return 0;
         }
 
+        if (hasLowerBound && hasUpperBound && lowerBound.SequenceEqual(upperBound))
+        {
+            return includeLowerBound && includeUpperBound
+                ? VisitMatching(lowerBound, includeDescendants: false, visitor)
+                : 0;
+        }
+
         if (!hasLowerBound && !hasUpperBound)
         {
             VisitSubtree(_root, visitor);
@@ -315,6 +352,17 @@ internal sealed class AdaptiveRadixTree<TItem>
                     upperBound,
                     hasUpperBound,
                     includeUpperBound);
+                if (node.ChildCount == 0)
+                {
+                    if (terminalIncluded)
+                    {
+                        node.VisitValues(visitor);
+                        visited += node.ValueCount;
+                    }
+
+                    continue;
+                }
+
                 var lowerDescendantsIncluded = !hasLowerBound
                     || lowerRelation == BoundRelation.Greater
                     || (lowerRelation == BoundRelation.Equal && depth >= lowerBound.Length);
@@ -406,10 +454,9 @@ internal sealed class AdaptiveRadixTree<TItem>
         return BoundRelation.Equal;
     }
 
-    private int CountBefore(ReadOnlySpan<byte> bound, bool includeEqual)
+    private static int CountBefore(Node node, ReadOnlySpan<byte> bound, bool includeEqual)
     {
         var count = 0;
-        var node = _root;
         var offset = 0;
         while (true)
         {
@@ -801,7 +848,7 @@ internal sealed class AdaptiveRadixTree<TItem>
         public int ValueCount => _values?.Count ?? (_hasSingleValue ? 1 : 0);
 
         public int CountChildValuesBefore(byte key)
-            => _children?.CountValuesBefore(key) ?? 0;
+            => _children?.CountValuesBefore(key, SubtreeValueCount - ValueCount) ?? 0;
 
         public void AddChild(byte key, Node child)
         {
@@ -1139,9 +1186,13 @@ internal sealed class AdaptiveRadixTree<TItem>
             };
         }
 
-        public int CountValuesBefore(byte exclusiveKey)
+        public int CountValuesBefore(byte exclusiveKey, int total)
         {
             var count = 0;
+            // For a wide node, sum the shorter side of the partition.
+            var fromEnd = exclusiveKey > 128;
+            var first = fromEnd ? (int)exclusiveKey : 0;
+            var end = fromEnd ? 256 : (int)exclusiveKey;
             switch (_shape)
             {
                 case ChildShape.Node4:
@@ -1156,9 +1207,9 @@ internal sealed class AdaptiveRadixTree<TItem>
                         count += _children![index]!.SubtreeValueCount;
                     }
 
-                    break;
+                    return count;
                 case ChildShape.Node48:
-                    for (var key = 0; key < exclusiveKey; key++)
+                    for (var key = first; key < end; key++)
                     {
                         var encodedSlot = _index![key];
                         if (encodedSlot != 0)
@@ -1169,7 +1220,7 @@ internal sealed class AdaptiveRadixTree<TItem>
 
                     break;
                 case ChildShape.Node256:
-                    for (var key = 0; key < exclusiveKey; key++)
+                    for (var key = first; key < end; key++)
                     {
                         if (_denseChildren![key] is { } child)
                         {
@@ -1180,7 +1231,7 @@ internal sealed class AdaptiveRadixTree<TItem>
                     break;
             }
 
-            return count;
+            return fromEnd ? total - count : count;
         }
 
         public void PushDescending(Stack<Node> stack)

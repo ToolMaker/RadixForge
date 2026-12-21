@@ -11,8 +11,8 @@ The name combines *radix*—the branching alphabet behind the original index—w
 *forge*—the focus on practical, production-engineered collections.
 
 The radix index turns strings, integers, bytes, and domain keys into a compact
-byte-oriented search tree. The substring index packs UTF-16 trigrams into
-48-bit keys and adapts each posting between a sorted array and a managed bitmap.
+byte-oriented search tree. The substring index packs each UTF-16 trigram into
+a 64-bit word and uses a sorted array or a managed bitmap for its posting.
 Together they provide production features that lightweight lookup maps usually
 omit:
 
@@ -28,7 +28,7 @@ omit:
 - a public codec contract for application-specific keys;
 - verified ordinal substring search without tokenization or external dependencies;
 - result limits, cancellation, and broad-query scan fallback;
-- mutable substring overlays with bounded automatic compaction.
+- mutable substring overlays with optional background compaction.
 
 The package is an in-memory secondary-index library, not a ranked or linguistic
 full-text engine and not a replacement for every .NET collection.
@@ -75,7 +75,7 @@ descriptions.Remove(102);
 The package targets .NET 10 only:
 
 ```powershell
-dotnet add package RadixForge
+dotnet add package RadixForge --version 1.2.0
 ```
 
 ## Documentation
@@ -167,10 +167,10 @@ On a separate 100,000-string .NET 10.0.9 workload, the production
 | 10% matches | **98.83 µs** | 735.55 µs | **13%** |
 | Two UTF-16 code units | 600.3 µs | **592.2 µs** | 101% |
 
-Needles shorter than three UTF-16 code units deliberately scan. Dense trigram
-candidates also fall back to a scan rather than paying for an unhelpful posting
-intersection. Candidate verification always uses
-`StringComparison.Ordinal`, so the index does not trade correctness for speed.
+These measurements describe the 1.1.0 release. The current implementation
+uses the posting directly for a three-code-unit needle. Longer needles can
+fall back to a scan when the candidate set is dense. All searches preserve
+`StringComparison.Ordinal` semantics.
 See [the complete substring benchmark record](SUBSTRING-INDEX-BENCHMARKS.md).
 
 These measurements are not universal promises. Key distribution, result size,
@@ -222,10 +222,13 @@ Typical costs are:
 | Add/remove | encoded key length plus local child/value maintenance |
 
 The substring index instead builds immutable trigram posting segments. Sparse
-grams use sorted local document slots; dense grams use managed bitmap words.
-Pending upserts and tombstones form a bounded overlay until compaction. See the
-[substring architecture guide](docs/substring-search.md) for its query and
-mutation flow.
+grams use sorted local document slots and dense grams use managed bitmap words.
+Upserts and tombstones are immediately visible. Compaction chooses between
+patching affected postings and rebuilding the segment. The default is
+synchronous. Set `AdaptiveGramIndexOptions.CompactInBackground` to enable
+automatic background work or call `await index.CompactAsync()` explicitly.
+See [background compaction](docs/substring-search.md#background-compaction)
+for write limits, failure handling and memory requirements.
 
 ## Built-in key codecs
 
@@ -401,22 +404,24 @@ from source enumeration or encoding therefore does not leave a partial batch.
 
 ## Concurrency and lifetime
 
-One `ReaderWriterLockSlim` protects each index:
+One `ReaderWriterLockSlim` protects each index.
 
-- counts, snapshots, visitors, and lazy queries take a read lock;
-- add, remove, clear, and compaction take a write lock;
-- returned values are not made immutable or thread-safe;
-- codecs and comparers must be safe for the calling pattern.
+- Counts, snapshots, visitors, and lazy queries take a read lock.
+- Mutations take a write lock. The substring index allows readers during
+  [compaction](docs/substring-search.md#concurrency-and-lifetime) and takes
+  the write lock to publish the replacement.
+- The caller is responsible for the thread safety of returned values.
+- Codecs and comparers must be safe for the calling pattern.
 
 `Dispose` is idempotent, clears strong references, and causes later operations
 to throw `ObjectDisposedException`. Do not dispose an index while a lazy
 enumerator is active.
 
-## Current release status
+## Validation
 
-The release gate includes:
+The release gate covers the following areas.
 
-- 137 correctness, differential, stress, Unicode, long-key, codec, adaptive
+- correctness, differential, stress, Unicode, long-key, codec, adaptive
   child-shape, substring, mutation, snapshot, disposal, and concurrency tests;
 - full .NET 10 analyzers with warnings treated as errors;
 - tracked public API, XML documentation, deterministic builds, symbols, and
@@ -429,6 +434,6 @@ The package, assembly, solution, projects, namespace, tests, and benchmark
 identity are now consistently named RadixForge. RadixForge is available under
 the [MIT License](LICENSE). Source and CI are hosted in the public
 [ToolMaker/RadixForge](https://github.com/ToolMaker/RadixForge) repository.
-Every push is validated, while NuGet.org publication is intentionally limited
-to a published versioned GitHub Release. See
-[RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md).
+CI validates pull requests and pushes to `main`. A published GitHub release
+with a matching version tag triggers NuGet.org publication. See the
+[release checklist](https://github.com/ToolMaker/RadixForge/blob/main/RELEASE-CHECKLIST.md).

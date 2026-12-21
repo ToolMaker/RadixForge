@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Runtime.InteropServices;
 
 namespace RadixForge;
 
@@ -80,11 +81,26 @@ public static class RadixKeyCodecs
                 throw new ArgumentException("The destination is too short.", nameof(destination));
             }
 
-            for (var index = 0; index < normalized.Length; index++)
+            // Work on raw code units, including unpaired surrogates. The span overload
+            // can swap many units at once without allocating a temporary buffer.
+            if (normalized.Length < 8)
             {
-                var codeUnit = normalized[index];
-                destination[index * 2] = (byte)(codeUnit >> 8);
-                destination[(index * 2) + 1] = (byte)codeUnit;
+                for (var i = 0; i < normalized.Length; i++)
+                {
+                    var unit = normalized[i];
+                    destination[i * 2] = (byte)(unit >> 8);
+                    destination[(i * 2) + 1] = (byte)unit;
+                }
+            }
+            else if (BitConverter.IsLittleEndian)
+            {
+                BinaryPrimitives.ReverseEndianness(
+                    MemoryMarshal.Cast<char, ushort>(normalized.AsSpan()),
+                    MemoryMarshal.Cast<byte, ushort>(destination[..requiredLength]));
+            }
+            else
+            {
+                MemoryMarshal.AsBytes(normalized.AsSpan()).CopyTo(destination);
             }
 
             return requiredLength;
