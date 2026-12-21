@@ -23,9 +23,15 @@ function Get-GitPaths([string[]] $Arguments) {
 }
 
 $revision = $null
+$tracked = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 if ($PSCmdlet.ParameterSetName -eq 'Git') {
     $revision = & git -C $root rev-parse --verify --end-of-options "$Base^{commit}"
     if ($LASTEXITCODE) { throw "Invalid base revision '$Base'." }
+    # New files have no older blob. Avoid a failing git show under strict
+    # native error handling and always select their complete owning area.
+    foreach ($file in Get-GitPaths @('ls-tree', '--name-only', '-r', '-z', $revision, '--', 'RadixForge', 'RadixForge.Tests')) {
+        $null = $tracked.Add($file)
+    }
 }
 
 function Get-Changes {
@@ -38,10 +44,11 @@ function Invoke-LocalTests([string[]] $Changes) {
     if ($revision) {
         foreach ($path in $Changes) {
             $name = $path.Replace('\', '/')
-            if ($name -notmatch '^RadixForge(\.Tests)?/[\w.]+\.cs$' -or
+            if (!$tracked.Contains($name) -or $name -notmatch '^RadixForge(\.Tests)?/[\w.]+\.cs$' -or
                 !(Test-Path -LiteralPath (Join-Path $root $name) -PathType Leaf)) { continue }
-            $old = & git -C $root show "$($revision):$name" 2>$null
-            if (!$LASTEXITCODE) { $originals[$name] = $old -join [char]10 }
+            $old = & git -C $root show "$($revision):$name"
+            if ($LASTEXITCODE) { throw "Could not read $name at $revision." }
+            $originals[$name] = $old -join [char]10
         }
     }
     $plan = & "$PSScriptRoot/Get-TestPlan.ps1" -Paths $Changes -Before $originals
