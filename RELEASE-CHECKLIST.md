@@ -11,9 +11,9 @@
   and asynchronous compaction, removal, exact, prefix and range lookups.
 - [x] Check the revision in both manifests and match portable symbols to
   the assembly. Test the release checks with altered identities and digests.
-- [ ] Configure the [`nuget` environment](https://github.com/ToolMaker/RadixForge/settings/environments)
-  before creating a release. Require reviewers or restrict deployments to
-  the intended release tags. Protect tag creation and workflow edits.
+- [x] Configure the [`nuget` environment](https://github.com/ToolMaker/RadixForge/settings/environments)
+  before release. The deployment policy allows the `v1.2.0` tag only.
+  Review tag creation and workflow edits before each release.
 - [ ] Check `NUGET_USER` and the NuGet.org trusted publishing policy for
   `ToolMaker/RadixForge`, workflow `publish-nuget.yml`, environment `nuget`.
   Confirm the owner can publish RadixForge and its symbols.
@@ -25,7 +25,8 @@
 ### Release workflow
 
 1. The reusable CI workflow validates the complete solution at the release
-   revision, including the benchmark adapters. During release runs it skips
+   revision, including every unit test, all six benchmark validators and the
+   substring reference comparison. During release runs it skips
    packaging.
 2. On a separate runner, `pack` checks the deployment environment and builds
    only `RadixForge/RadixForge.csproj` with locked dependencies. It checks

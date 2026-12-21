@@ -443,7 +443,10 @@ The package, assembly, solution, projects, namespace, tests, and benchmark
 identity are now consistently named RadixForge. RadixForge is available under
 the [MIT License](LICENSE). Source and CI are hosted in the public
 [ToolMaker/RadixForge](https://github.com/ToolMaker/RadixForge) repository.
-CI validates pull requests and pushes to `main`. A matching GitHub release
+For a local change, run `./eng/Test-Changed.ps1` in PowerShell 7.4 or later.
+Add `-Watch` to rerun affected tests after each save. See the
+[testing guide](https://github.com/ToolMaker/RadixForge/blob/main/CONTRIBUTING.md).
+CI runs affected tests on pull requests and pushes to `main`. A matching GitHub release
 starts validation, a separate library-only package build and a protected
 NuGet.org publishing job. Only the validated package and matching symbols
 can pass the final file checks. See the

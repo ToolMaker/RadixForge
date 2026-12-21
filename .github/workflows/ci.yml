@@ -20,6 +20,8 @@ jobs:
   release-gate:
     name: Release gate
     runs-on: windows-latest
+    env:
+      FULL_VALIDATION: ${{ inputs.solution-only || github.event_name == 'release' || github.event_name == 'workflow_dispatch' }}
 
     steps:
       - name: Check out source
@@ -27,6 +29,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Install .NET 10 SDK
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -42,32 +45,58 @@ jobs:
       - name: Build
         run: dotnet build RadixForge.sln --configuration Release --no-restore
 
-      - name: Test
-        run: dotnet test RadixForge.sln --configuration Release --no-build
+      - name: Check test selection and module coverage
+        shell: pwsh
+        run: ./eng/Test-Selection.ps1
+
+      - name: Test affected components
+        if: env.FULL_VALIDATION != 'true'
+        shell: pwsh
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ($env:BASE_SHA -notmatch '^[0-9a-f]{40}$') { throw 'Missing base commit.' }
+          ./eng/Test-Changed.ps1 -Base $env:BASE_SHA -NoBuild
+
+      # A package check (manual or called from publish-nuget) never uses the
+      # selection script to decide which tests run.
+      - name: Test every project without filters
+        if: env.FULL_VALIDATION == 'true'
+        run: dotnet test RadixForge.sln --configuration Release --no-build -- RunConfiguration.TreatNoTestsAsError=true
+
+      - name: Compare substring searches with the ordinal reference
+        if: env.FULL_VALIDATION == 'true'
+        run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-substring-reference
 
       - name: Validate competitor adapters
+        if: env.FULL_VALIDATION == 'true'
         run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-competitors
 
       - name: Validate architecture prototypes
+        if: env.FULL_VALIDATION == 'true'
         run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-prototypes
 
       - name: Validate adaptive gram index
+        if: env.FULL_VALIDATION == 'true'
         run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-grams
 
       - name: Validate ordered ranges
+        if: env.FULL_VALIDATION == 'true'
         run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-ranges
 
       - name: Validate InterfaceDB ranges
+        if: env.FULL_VALIDATION == 'true'
         run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-interface-db-ranges
 
       - name: Validate NuGet range adapters
+        if: env.FULL_VALIDATION == 'true'
         run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-nuget-ranges
 
       - name: Pack
-        if: ${{ !inputs.solution-only }}
+        if: github.event_name == 'workflow_dispatch' && !inputs.solution-only
         run: dotnet pack RadixForge/RadixForge.csproj --configuration Release --no-build --output artifacts/packages
 
       - name: Validate package from a clean consumer
-        if: ${{ !inputs.solution-only }}
+        if: github.event_name == 'workflow_dispatch' && !inputs.solution-only
         shell: pwsh
         run: ./eng/Validate-Package.ps1
