@@ -1,4 +1,4 @@
-RadixForge Source-Available License 2.0
+RadixForge Source-Available License 2.1
 
 Copyright (c) 2026 Ernie Gunning
 
@@ -55,6 +55,57 @@ Include this copyright notice and the full text of this license in all
 copies or substantial portions of the Software. A sublicense may not grant
 broader rights to the Software than you received under this license.
 This license does not change rights granted under earlier releases.
+
+4A. Visible credit for public forks and offerings
+
+This section applies only to copies supplied under License 2.1.
+It does not change the terms of earlier releases.
+
+Give clear, visible credit when you make a fork of RadixForge public or
+publicly distribute, advertise or offer RadixForge itself. This includes
+unmodified, modified, renamed and repackaged versions, free or paid,
+whether offered alone or as a distinct part of a bundle. A public fork
+includes a public copy of the project made by any method, even without
+using a hosting platform's fork feature.
+
+Name RadixForge as the original project and Ernie Gunning as its
+original developer. Link the name RadixForge to the main repository
+wherever clickable links are supported. Otherwise show the full URL
+in plain text. You may use equivalent wording that gives the same
+credit. In plain text you could write the following.
+
+Powered by RadixForge, originally developed by Ernie Gunning.
+https://github.com/ToolMaker/RadixForge
+
+Display the credit in each applicable place.
+
+- In the main README of every public fork or public source repository.
+  Add a README if there is none.
+- In a top-level README or credits file with each public source or
+  binary distribution. For a standalone file, supply the credit
+  alongside the file or in a readily accessible credits screen.
+- In the description of each public package listing, product page,
+  marketplace listing and download page you publish or control for
+  the offering.
+- On the public service page or, if there is none, in the public API
+  documentation for a separately authorized hosted offering. If neither
+  exists, include the credit in the public offer itself.
+
+Make the credit easy to find and read. A license file, source comment
+or automatic fork label alone is insufficient. Do not suggest that
+Ernie Gunning or the RadixForge project endorses your offering or that
+it is official or affiliated with the project.
+
+Keeping a fork private or using the Software internally does not by
+itself require public credit. An application, database or SaaS product
+that only uses the Software as a component need not display public
+credit, even if the product is sold or publicly distributed.
+If you also offer the library itself, give credit for that offering.
+The notice requirements in section 4 still apply in all cases.
+
+Credit never grants hosting permission. Section 3 still requires a
+separate written license from Ernie Gunning to offer the Software
+itself as a hosted or managed indexing service.
 
 5. Rights and liabilities that remain
 

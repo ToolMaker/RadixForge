@@ -2,9 +2,18 @@
 
 All notable changes to this package are documented here.
 
+## 10.2.0 - 2026-12-31
+
+- [License 2.1, section 4A](LICENSE.txt) requires visible credit on
+  public forks and public offerings of RadixForge itself, including renamed
+  distributions and separately authorized hosted services.
+- Private forks and ordinary applications that only use RadixForge need no
+  public marketing credit. Existing notices and hosting restrictions remain.
+  See the [examples](docs/attribution.md). Earlier releases keep their terms.
+
 ## 10.1.0 - 2026-12-31
 
-- Read [License 2.0](LICENSE.txt) before upgrading. Sections 5 to 9 cover
+- Read [License 2.0](https://github.com/ToolMaker/RadixForge/blob/v10.1.0/LICENSE.txt) before upgrading. Sections 5 to 9 cover
   mandatory rights, warranty and liability exclusions, testing and backups,
   a limited business indemnity, South African law and jurisdiction.
 - Commercial embedding and cloud use remain permitted. A hosted or managed

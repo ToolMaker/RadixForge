@@ -2,14 +2,21 @@
 
 **Concurrent, mutable, performance-oriented secondary indexes for .NET 10.**
 
-**Read before installing or upgrading to 10.1.0.** The
-[RadixForge Source-Available License 2.0](https://github.com/ToolMaker/RadixForge/blob/v10.1.0/LICENSE.txt)
-changes who bears the risk of loss. Where the law allows, RadixForge comes
-without warranties and you cannot recover damages for failures, including
-data loss, recovery costs or downtime. Test with your workload, keep
-independent backups and verify recovery. Non-consumer businesses may have
-to reimburse Ernie Gunning for certain third-party claims they cause.
-Sections 5 to 9 explain the limits, your rights and South African law.
+[RadixForge](https://github.com/ToolMaker/RadixForge) was originally developed by Ernie Gunning.
+
+**Read before installing or upgrading to 10.2.0.** The
+[RadixForge Source-Available License 2.1](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/LICENSE.txt)
+requires visible credit for public forks and public offerings of the library
+itself, including modified, renamed and repackaged versions. Private forks
+and products that only use the library as a component require no public
+credit. See [section 4A examples](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/docs/attribution.md).
+
+Where the law allows, RadixForge comes without warranties and you cannot
+recover damages for failures, including data loss, recovery costs or
+downtime. Test with your workload, keep independent backups and verify
+recovery. Non-consumer businesses may have to reimburse Ernie Gunning for
+certain third-party claims they cause. Sections 5 to 9 explain the limits,
+your rights and South African law.
 
 You can embed RadixForge in commercial software, databases and SaaS on
 any infrastructure. Offering RadixForge itself as a hosted or managed
@@ -85,26 +92,40 @@ descriptions.Upsert(101, "Updated searchable text");
 descriptions.Remove(102);
 ```
 
-RadixForge 10.1.0 targets .NET 10 (`net10.0`). The major version
+RadixForge 10.2.0 targets .NET 10 (`net10.0`). The major version
 matches the .NET target. The public API is unchanged from 1.2.0.
 
 ```powershell
-dotnet add package RadixForge --version 10.1.0
+dotnet add package RadixForge --version 10.2.0
 ```
+
+## Credit on public forks and offerings
+
+Under [section 4A](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/LICENSE.txt), credit the original project in
+the public fork README, with public source and binary distributions and
+in each applicable package, product, marketplace and download description.
+Use a clickable link wherever possible. For plain text, include the full
+repository URL. For example, a fork can use this line.
+
+> Powered by [RadixForge](https://github.com/ToolMaker/RadixForge), originally developed by Ernie Gunning.
+
+Keep the copyright notice and full license under section 4. Giving credit
+never grants permission to host RadixForge itself. A separately authorized
+public service must also display credit. See [where to put the credit](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/docs/attribution.md).
 
 ## Using RadixForge in the cloud
 
-| Example | Under License 2.0 |
+| Example | Under License 2.1 |
 |---|---|
 | Run a private index on your own servers or any cloud provider | Permitted |
 | Search a product catalog inside a paid SaaS application | Permitted |
 | Embed the index in a database or distribute it with a proprietary application | Permitted with the copyright notice and license |
-| Offer a hosted RadixForge index API to customers, including under another name | Requires a separate written license from Ernie Gunning |
+| Offer a hosted RadixForge index API to customers, including under another name | Requires a separate written license from Ernie Gunning. A public offering also needs credit. |
 
 If you distribute copies or substantial portions, include the copyright
 notice and full license from `LICENSE.txt` in the package. You can keep
-your application's source private. Releases 10.0.0 and 10.0.1 retain
-their original terms. Versions through 1.2.0 retain their
+your application's source private. Releases 10.0.0, 10.0.1 and 10.1.0
+retain their original terms. Versions through 1.2.0 retain their
 [MIT license](https://github.com/ToolMaker/RadixForge/blob/v1.2.0/LICENSE).
 
 ## Documentation
