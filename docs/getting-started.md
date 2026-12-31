@@ -2,13 +2,19 @@
 
 ## Requirements and installation
 
-RadixForge targets .NET 10.
+RadixForge 10.0.0 targets .NET 10 (`net10.0`). You can embed it in
+commercial and cloud applications. Offering RadixForge itself as a
+hosted indexing service requires a separate written license. See the
+[license](https://github.com/ToolMaker/RadixForge/blob/v10.0.0/LICENSE.txt).
 
 ```powershell
-dotnet add package RadixForge
+dotnet add package RadixForge --version 10.0.0
 ```
 
-The package includes XML documentation and symbols.
+The package includes XML documentation and `LICENSE.txt`. You can also
+[download the source](https://github.com/ToolMaker/RadixForge/archive/refs/tags/v10.0.0.zip)
+and run `dotnet build RadixForge/RadixForge.csproj -c Release` from
+the extracted repository with the .NET 10 SDK.
 
 Choose `RadixIndex<TKey,TItem>` for exact, prefix, and ordered range queries.
 Choose `AdaptiveGramIndex<TItem>` for literal ordinal contains queries.

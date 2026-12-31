@@ -1,0 +1,54 @@
+RadixForge Source-Available License 1.0
+
+Copyright (c) 2026 AgileCoding
+
+1. Permission
+
+AgileCoding grants anyone who obtains RadixForge under this license a
+worldwide, royalty-free right to use, copy, modify, merge, publish,
+distribute, sublicense and sell copies of the software and its accompanying
+documentation (the "Software"), subject to the conditions below. These
+conditions also apply to modified versions and to the parts of the Software
+incorporated into other works.
+
+2. Cloud and application use
+
+You may run the Software on your own infrastructure or any cloud provider's
+infrastructure. You may embed it in free or paid software, including
+proprietary applications, libraries, databases and software as a service.
+You may use it to index and search your customers' data as part of those
+products. You may distribute those products under terms of your choice,
+provided you preserve this license for the included Software. You do not
+have to disclose your application's source code.
+
+3. Hosted indexing services
+
+You may not offer or provide the Software itself to third parties as a
+hosted or managed indexing service without a separate written license
+from AgileCoding. This means giving third parties remote access to create,
+maintain or query indexes using the Software as a service in its own right.
+This restriction applies whether the service is free or paid, offered
+separately or bundled, renamed, modified or accessed through a wrapper
+or a different API.
+
+Providing computing infrastructure, helping a customer install the
+Software for its own use, or providing search or indexing features
+within a broader application or database is permitted. The restriction
+applies when the service offered is the indexing capability itself.
+
+4. Notices
+
+Include this copyright notice and the full text of this license in all
+copies or substantial portions of the Software. A sublicense may not grant
+broader rights to the Software than you received under this license.
+This license does not change rights granted under earlier releases.
+
+5. Disclaimer
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

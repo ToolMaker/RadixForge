@@ -7,25 +7,26 @@
     <Authors>AgileCoding</Authors>
     <Copyright>Copyright © 2026 AgileCoding</Copyright>
     <Product>RadixForge</Product>
-    <VersionPrefix>1.2.0</VersionPrefix>
+    <VersionPrefix>10.0.0</VersionPrefix>
     <AssemblyName>RadixForge</AssemblyName>
     <RootNamespace>RadixForge</RootNamespace>
-    <Description>Concurrent in-memory adaptive radix and substring indexes for exact, prefix, ordered range, and ordinal contains lookup on .NET 10.</Description>
+    <Description>Concurrent in-memory radix and substring indexes for exact, prefix, ordered range and ordinal contains lookups on .NET 10. Commercial and cloud applications are permitted. Offering RadixForge itself as a hosted indexing service requires a separate license.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
+    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
     <PackageProjectUrl>https://github.com/ToolMaker/RadixForge</PackageProjectUrl>
     <RepositoryUrl>https://github.com/ToolMaker/RadixForge.git</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageTags>index;radix-tree;adaptive-radix-tree;trie;prefix-search;range-index;substring-search;contains;trigram;multi-value;in-memory;net10</PackageTags>
-    <PackageReleaseNotes>Faster substring indexing, adaptive incremental compaction, optional bounded background rebuilds, and lower-allocation range and UTF-16 operations.</PackageReleaseNotes>
+    <PackageReleaseNotes>10.0.0 aligns the major version with .NET 10 and introduces the RadixForge Source-Available License 1.0. You can embed RadixForge in commercial applications and SaaS. Offering the index itself as a hosted or managed service requires separate written permission. The API is unchanged from 1.2.0. Earlier MIT releases retain their terms.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <DebugType>portable</DebugType>
     <Deterministic>true</Deterministic>
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>1.1.0</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>1.2.0</PackageValidationBaselineVersion>
     <AnalysisLevel>10.0-all</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -38,7 +39,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="..\LICENSE.txt" Pack="true" PackagePath="\" />
     <None Include="..\README.md" Pack="true" PackagePath="\" />
     <None Include="..\docs\**\*.md" Pack="true" PackagePath="docs\%(RecursiveDir)" />
   </ItemGroup>

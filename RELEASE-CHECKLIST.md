@@ -1,5 +1,18 @@
 # Release checklist
 
+## Version 10.0.0 licensing and versioning
+
+1. Restore locked dependencies, build in Release, run the test suite and
+   benchmark validators, then check API compatibility against 1.2.0.
+2. Verify that the NuGet manifest requests license acceptance and points
+   to `LICENSE.txt`. Compare both the license and README to the release
+   revision and install the package in a clean .NET 10 project.
+3. Allow the exact release tag `v10.0.0` in the protected `nuget`
+   environment. Verify CI on the release commit before publishing the
+   GitHub release. Follow the trusted publishing workflow below.
+4. Check the license, symbols and package signature on NuGet.org and
+   repeat the clean consumer test against the public feed.
+
 ## Version 1.2.0 adaptive compaction
 
 - [x] Restore with `dotnet restore RadixForge.sln --locked-mode` and run the
@@ -12,7 +25,7 @@
 - [x] Check the revision in both manifests and match portable symbols to
   the assembly. Test the release checks with altered identities and digests.
 - [x] Configure the [`nuget` environment](https://github.com/ToolMaker/RadixForge/settings/environments)
-  before release. The deployment policy allows the `v1.2.0` tag only.
+  before release. The deployment policy at the time allowed only `v1.2.0`.
   Review tag creation and workflow edits before each release.
 - [x] Check `NUGET_USER` and the NuGet.org trusted publishing policy for
   `ToolMaker/RadixForge`, workflow `publish-nuget.yml`, environment `nuget`.
@@ -104,7 +117,7 @@ and pin each external action to a full commit hash.
   metadata.
 - [x] Add the real repository and project URLs to the package metadata.
 
-The package author and MIT copyright holder are `AgileCoding`.
+The package author and copyright holder are `AgileCoding`.
 
 ## Publication
 

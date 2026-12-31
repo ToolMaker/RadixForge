@@ -36,7 +36,7 @@ Updated: 2026-08-22
 
 The remaining owner decision is intentionally not guessed:
 
-- [x] Choose the MIT license.
+- [x] Choose the MIT license for the original 1.x releases.
 - [x] Supply the public repository URL and project URL.
 - [x] Create the public GitHub repository.
 

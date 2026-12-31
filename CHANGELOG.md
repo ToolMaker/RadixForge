@@ -2,6 +2,17 @@
 
 All notable changes to this package are documented here.
 
+## 10.0.0 - 2026-12-31
+
+- The major version now follows the .NET target. The jump from 1.2.0
+  to 10.0.0 keeps the same `net10.0` target, index behavior and public API.
+- The [RadixForge Source-Available License 1.0](LICENSE.txt) permits commercial
+  software, SaaS and cloud deployments. Providing RadixForge itself as a
+  hosted or managed indexing service requires a separate written license
+  from AgileCoding. Releases through 1.2.0 retain their MIT terms.
+- The NuGet package includes the full license as `LICENSE.txt` and
+  requests license acceptance.
+
 ## 1.2.0 - 2026-12-21
 
 ### Added

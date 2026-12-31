@@ -71,6 +71,24 @@ function Test-RadixReleasePair {
                     ($ExpectedCommit -and !$ordinal.Equals($metadata.repository.commit, $ExpectedCommit))) {
                     throw 'Package identity or repository commit mismatch.'
                 }
+
+                # Symbol packages omit license and README entries.
+                if ($archive -eq $package) {
+                    if (!$ordinal.Equals($metadata.license.type, 'file') -or
+                        !$ordinal.Equals($metadata.license.InnerText, 'LICENSE.txt') -or
+                        !$ordinal.Equals($metadata.requireLicenseAcceptance, 'true') -or
+                        !$ordinal.Equals($metadata.readme, 'README.md')) {
+                        throw 'Expected the package license file, license acceptance and README metadata.'
+                    }
+
+                    foreach ($name in 'LICENSE.txt', 'README.md') {
+                        $packed = Read-RadixPackageEntry $package $name
+                        $source = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot "..\$name"))
+                        if (![Linq.Enumerable]::SequenceEqual($packed, $source)) {
+                            throw "The packaged $name differs from the release source."
+                        }
+                    }
+                }
             }
 
             $dll = Read-RadixPackageEntry $package 'lib/net10.0/RadixForge.dll'
