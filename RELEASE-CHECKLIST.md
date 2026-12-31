@@ -1,13 +1,14 @@
 # Release checklist
 
-## Version 10.0.0 licensing and versioning
+## Version 10.0.1 license attribution
 
 1. Restore locked dependencies, build in Release, run the test suite and
    benchmark validators, then check API compatibility against 1.2.0.
-2. Verify that the NuGet manifest requests license acceptance and points
+2. Check that the license and package metadata identify Ernie Gunning.
+   Verify that the NuGet manifest requests license acceptance and points
    to `LICENSE.txt`. Compare both the license and README to the release
    revision and install the package in a clean .NET 10 project.
-3. Allow the exact release tag `v10.0.0` in the protected `nuget`
+3. Allow the exact release tag `v10.0.1` in the protected `nuget`
    environment. Verify CI on the release commit before publishing the
    GitHub release. Follow the trusted publishing workflow below.
 4. Check the license, symbols and package signature on NuGet.org and
@@ -117,7 +118,7 @@ and pin each external action to a full commit hash.
   metadata.
 - [x] Add the real repository and project URLs to the package metadata.
 
-The package author and copyright holder are `AgileCoding`.
+Ernie Gunning is the current package author and copyright holder.
 
 ## Publication
 

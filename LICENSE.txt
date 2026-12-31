@@ -1,10 +1,10 @@
 RadixForge Source-Available License 1.0
 
-Copyright (c) 2026 AgileCoding
+Copyright (c) 2026 Ernie Gunning
 
 1. Permission
 
-AgileCoding grants anyone who obtains RadixForge under this license a
+Ernie Gunning grants anyone who obtains RadixForge under this license a
 worldwide, royalty-free right to use, copy, modify, merge, publish,
 distribute, sublicense and sell copies of the software and its accompanying
 documentation (the "Software"), subject to the conditions below. These
@@ -25,7 +25,7 @@ have to disclose your application's source code.
 
 You may not offer or provide the Software itself to third parties as a
 hosted or managed indexing service without a separate written license
-from AgileCoding. This means giving third parties remote access to create,
+from Ernie Gunning. This means giving third parties remote access to create,
 maintain or query indexes using the Software as a service in its own right.
 This restriction applies whether the service is free or paid, offered
 separately or bundled, renamed, modified or accessed through a wrapper

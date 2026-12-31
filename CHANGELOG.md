@@ -2,6 +2,13 @@
 
 All notable changes to this package are documented here.
 
+## 10.0.1 - 2026-12-31
+
+- Corrected the copyright holder, licensor and NuGet author to Ernie Gunning.
+  Version 10.0.0 used a namespace in place of the author's name.
+- The permissions, hosted service restriction, public API and indexing
+  behavior are unchanged.
+
 ## 10.0.0 - 2026-12-31
 
 - The major version now follows the .NET target. The jump from 1.2.0
@@ -9,7 +16,7 @@ All notable changes to this package are documented here.
 - The [RadixForge Source-Available License 1.0](LICENSE.txt) permits commercial
   software, SaaS and cloud deployments. Providing RadixForge itself as a
   hosted or managed indexing service requires a separate written license
-  from AgileCoding. Releases through 1.2.0 retain their MIT terms.
+  from the licensor. Releases through 1.2.0 retain their MIT terms.
 - The NuGet package includes the full license as `LICENSE.txt` and
   requests license acceptance.
 

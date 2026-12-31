@@ -5,7 +5,7 @@
 **License change in 10.0.0.** You can use RadixForge in commercial software,
 including cloud applications and SaaS. Offering RadixForge itself as a
 hosted or managed indexing service requires a separate written license.
-Read the [RadixForge Source-Available License 1.0](https://github.com/ToolMaker/RadixForge/blob/v10.0.0/LICENSE.txt).
+Read the [RadixForge Source-Available License 1.0](https://github.com/ToolMaker/RadixForge/blob/v10.0.1/LICENSE.txt).
 
 RadixForge provides two complementary in-memory index families:
 
@@ -77,21 +77,24 @@ descriptions.Upsert(101, "Updated searchable text");
 descriptions.Remove(102);
 ```
 
-RadixForge 10.0.0 targets .NET 10 (`net10.0`). The major version now
+RadixForge 10.0.1 targets .NET 10 (`net10.0`). The major version
 matches the .NET target. The public API is unchanged from 1.2.0.
 
 ```powershell
-dotnet add package RadixForge --version 10.0.0
+dotnet add package RadixForge --version 10.0.1
 ```
 
 ## Using RadixForge in the cloud
 
-| Example | Under the 10.0.0 license |
+Version 10.0.1 corrects the name of the copyright holder and licensor to
+Ernie Gunning. The permissions and restrictions are unchanged.
+
+| Example | Under the 10.0.1 license |
 |---|---|
 | Run a private index on your own servers or any cloud provider | Permitted |
 | Search a product catalog inside a paid SaaS application | Permitted |
 | Embed the index in a database or distribute it with a proprietary application | Permitted with the copyright notice and license |
-| Offer a hosted RadixForge index API to customers, including under another name | Requires a separate written license from AgileCoding |
+| Offer a hosted RadixForge index API to customers, including under another name | Requires a separate written license from Ernie Gunning |
 
 If you distribute copies or substantial portions, include the copyright
 notice and full license from `LICENSE.txt` in the package. You can keep

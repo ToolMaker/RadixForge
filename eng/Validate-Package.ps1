@@ -72,7 +72,12 @@ function Test-RadixReleasePair {
                     throw 'Package identity or repository commit mismatch.'
                 }
 
-                # Symbol packages omit license and README entries.
+                if (($archive -eq $package -and !$ordinal.Equals($metadata.authors, 'Ernie Gunning')) -or
+                    !$ordinal.Equals($metadata.copyright, 'Copyright © 2026 Ernie Gunning')) {
+                    throw 'Unexpected RadixForge author or copyright notice.'
+                }
+
+                # Symbol packages omit author, license and README entries.
                 if ($archive -eq $package) {
                     if (!$ordinal.Equals($metadata.license.type, 'file') -or
                         !$ordinal.Equals($metadata.license.InnerText, 'LICENSE.txt') -or
