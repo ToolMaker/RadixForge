@@ -4,12 +4,20 @@
 
 [RadixForge](https://github.com/ToolMaker/RadixForge) was originally developed by Ernie Gunning.
 
-**Read before installing or upgrading to 10.2.0.** The
-[RadixForge Source-Available License 2.1](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/LICENSE.txt)
-requires visible credit for public forks and public offerings of the library
-itself, including modified, renamed and repackaged versions. Private forks
-and products that only use the library as a component require no public
-credit. See [section 4A examples](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/docs/attribution.md).
+**Before installing RadixForge 10.3.0**, read the
+[RadixForge Source-Available License 2.2](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/LICENSE.txt).
+Section 4A requires visible credit for public forks and public offerings
+of the library itself, including modified, renamed and repackaged versions.
+Private forks and products that only use the library as a component
+require no public credit.
+
+Under section 4B, Ernie Gunning can exempt specific branding placements
+for a particular offering only by separate written agreement. Public
+fork and public source repository README credits, distribution credits
+and notices, and the copyright notice and full license remain required.
+The exemption grants no hosting permission. See the
+[product-page example](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/docs/attribution.md#example-of-an-approved-product-page-exemption).
+RadixForge 10.2.0 retains [License 2.1](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/LICENSE.txt).
 
 Where the law allows, RadixForge comes without warranties and you cannot
 recover damages for failures, including data loss, recovery costs or
@@ -92,16 +100,16 @@ descriptions.Upsert(101, "Updated searchable text");
 descriptions.Remove(102);
 ```
 
-RadixForge 10.2.0 targets .NET 10 (`net10.0`). The major version
+RadixForge 10.3.0 targets .NET 10 (`net10.0`). The major version
 matches the .NET target. The public API is unchanged from 1.2.0.
 
 ```powershell
-dotnet add package RadixForge --version 10.2.0
+dotnet add package RadixForge --version 10.3.0
 ```
 
 ## Credit on public forks and offerings
 
-Under [section 4A](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/LICENSE.txt), credit the original project in
+Under [section 4A](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/LICENSE.txt), credit the original project in
 the public fork README, with public source and binary distributions and
 in each applicable package, product, marketplace and download description.
 Use a clickable link wherever possible. For plain text, include the full
@@ -111,11 +119,12 @@ repository URL. For example, a fork can use this line.
 
 Keep the copyright notice and full license under section 4. Giving credit
 never grants permission to host RadixForge itself. A separately authorized
-public service must also display credit. See [where to put the credit](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/docs/attribution.md).
+public service must also display credit unless a section 4B agreement
+covers that placement. See [where to put the credit](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/docs/attribution.md).
 
 ## Using RadixForge in the cloud
 
-| Example | Under License 2.1 |
+| Example | Default under License 2.2 |
 |---|---|
 | Run a private index on your own servers or any cloud provider | Permitted |
 | Search a product catalog inside a paid SaaS application | Permitted |
@@ -124,8 +133,8 @@ public service must also display credit. See [where to put the credit](https://g
 
 If you distribute copies or substantial portions, include the copyright
 notice and full license from `LICENSE.txt` in the package. You can keep
-your application's source private. Releases 10.0.0, 10.0.1 and 10.1.0
-retain their original terms. Versions through 1.2.0 retain their
+your application's source private. Releases 10.0.0 to 10.2.0 retain
+their original terms. Versions through 1.2.0 retain their
 [MIT license](https://github.com/ToolMaker/RadixForge/blob/v1.2.0/LICENSE).
 
 ## Documentation

@@ -2,12 +2,20 @@
 
 ## Requirements and installation
 
-**Read before installing or upgrading to 10.2.0.** The
-[RadixForge Source-Available License 2.1](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/LICENSE.txt)
-requires visible credit for public forks and public offerings of the library
-itself, including modified, renamed and repackaged versions. Private forks
-and products that only use the library as a component require no public
-credit. See [section 4A examples](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/docs/attribution.md).
+**Before installing RadixForge 10.3.0**, read the
+[RadixForge Source-Available License 2.2](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/LICENSE.txt).
+Section 4A requires visible credit for public forks and public offerings
+of the library itself, including modified, renamed and repackaged versions.
+Private forks and products that only use the library as a component
+require no public credit.
+
+Under section 4B, Ernie Gunning can exempt specific branding placements
+for a particular offering only by separate written agreement. Public
+fork and public source repository README credits, distribution credits
+and notices, and the copyright notice and full license remain required.
+The exemption grants no hosting permission. See the
+[product-page example](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/docs/attribution.md#example-of-an-approved-product-page-exemption).
+RadixForge 10.2.0 retains [License 2.1](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/LICENSE.txt).
 
 Where the law allows, RadixForge comes without warranties and you cannot
 recover damages for failures, including data loss, recovery costs or
@@ -20,14 +28,14 @@ You can embed RadixForge in commercial software, databases and SaaS on
 any infrastructure. Offering RadixForge itself as a hosted or managed
 indexing service requires a separate written license from Ernie Gunning.
 
-RadixForge 10.2.0 targets .NET 10 (`net10.0`).
+RadixForge 10.3.0 targets .NET 10 (`net10.0`).
 
 ```powershell
-dotnet add package RadixForge --version 10.2.0
+dotnet add package RadixForge --version 10.3.0
 ```
 
 The package includes XML documentation and `LICENSE.txt`. You can also
-[download the source](https://github.com/ToolMaker/RadixForge/archive/refs/tags/v10.2.0.zip)
+[download the source](https://github.com/ToolMaker/RadixForge/archive/refs/tags/v10.3.0.zip)
 and run `dotnet build RadixForge/RadixForge.csproj -c Release` from
 the extracted repository with the .NET 10 SDK.
 

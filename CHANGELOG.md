@@ -2,14 +2,24 @@
 
 All notable changes to this package are documented here.
 
+## 10.3.0 - 2026-12-31
+
+- [License 2.2, section 4B](LICENSE.txt) allows a limited branding exemption
+  for a particular public offering only by separate written agreement with
+  Ernie Gunning. Section 4A remains the default. See the
+  [product-page example](docs/attribution.md#example-of-an-approved-product-page-exemption).
+- Public fork and public source repository README credit, distribution
+  notices and credits, copyright and license preservation, and section 3
+  hosting requirements remain in force. Earlier releases keep their terms.
+
 ## 10.2.0 - 2026-12-31
 
-- [License 2.1, section 4A](LICENSE.txt) requires visible credit on
+- [License 2.1, section 4A](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/LICENSE.txt) requires visible credit on
   public forks and public offerings of RadixForge itself, including renamed
   distributions and separately authorized hosted services.
 - Private forks and ordinary applications that only use RadixForge need no
   public marketing credit. Existing notices and hosting restrictions remain.
-  See the [examples](docs/attribution.md). Earlier releases keep their terms.
+  See the [examples](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/docs/attribution.md). Earlier releases keep their terms.
 
 ## 10.1.0 - 2026-12-31
 

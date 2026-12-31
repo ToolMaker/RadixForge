@@ -1,5 +1,18 @@
 # Release checklist
 
+## Version 10.3.0 source-available license 2.2
+
+1. Restore locked dependencies, check formatting, build in Release, run
+   all tests and benchmark validators, and check API compatibility with 1.2.0.
+2. Compare the license with 10.2.0. Check section 4A's version and
+   cross-reference, section 4B's limits and the product-page example.
+   Verify Ernie Gunning's attribution, license acceptance, packaged
+   documentation, release notes, symbols and commit. Test a clean install.
+3. Allow the exact tag `v10.3.0` in the protected `nuget` environment.
+   Verify CI on the release commit before publishing the GitHub release.
+4. Verify the public package signature, license, symbols and commit.
+   Repeat the clean consumer test against NuGet.org.
+
 ## Version 10.2.0 source-available license 2.1
 
 1. Restore locked dependencies, build in Release, run the test suite and

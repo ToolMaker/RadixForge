@@ -1,4 +1,4 @@
-RadixForge Source-Available License 2.1
+RadixForge Source-Available License 2.2
 
 Copyright (c) 2026 Ernie Gunning
 
@@ -58,8 +58,8 @@ This license does not change rights granted under earlier releases.
 
 4A. Visible credit for public forks and offerings
 
-This section applies only to copies supplied under License 2.1.
-It does not change the terms of earlier releases.
+Sections 4A and 4B apply only to copies supplied under License 2.2.
+Neither section changes the terms of earlier releases.
 
 Give clear, visible credit when you make a fork of RadixForge public or
 publicly distribute, advertise or offer RadixForge itself. This includes
@@ -77,7 +77,8 @@ credit. In plain text you could write the following.
 Powered by RadixForge, originally developed by Ernie Gunning.
 https://github.com/ToolMaker/RadixForge
 
-Display the credit in each applicable place.
+Display the credit in each applicable place, subject to the
+limited branding exemption in section 4B.
 
 - In the main README of every public fork or public source repository.
   Add a README if there is none.
@@ -106,6 +107,27 @@ The notice requirements in section 4 still apply in all cases.
 Credit never grants hosting permission. Section 3 still requires a
 separate written license from Ernie Gunning to offer the Software
 itself as a hosted or managed indexing service.
+
+4B. Limited branding exemption
+
+You may ask Ernie Gunning for an exemption from the visible credit
+required by section 4A for a particular public offering, whether it says
+"Powered by RadixForge" or uses equivalent wording. Ernie Gunning may
+decline, grant the exemption without charge, or agree with you on a fee
+or recurring royalties. A request or payment alone grants no exemption.
+The royalty-free grant in section 1 remains unchanged.
+
+An exemption takes effect only under a separate written agreement with
+Ernie Gunning. It applies only to the recipient, offering and branding
+placements expressly identified in that agreement, for its stated term
+and subject to its conditions. All other obligations continue.
+
+The exemption cannot waive credit in the main README of any public
+fork or public source repository, notices or credits accompanying
+source or binary distributions, or the copyright notice and full
+license required by section 4. It grants no permission to offer the
+Software as a hosted or managed indexing service. Section 3 still
+applies.
 
 5. Rights and liabilities that remain
 

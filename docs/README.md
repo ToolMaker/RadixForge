@@ -10,7 +10,7 @@ item identifier.
 
 | If you are… | Start here |
 |---|---|
-| Publishing a fork, package or managed service | [Attribution rules and examples](attribution.md) |
+| Publishing a fork, package or managed service | [Public credit and limited branding exemptions](attribution.md) |
 | Evaluating or installing the package | [Getting started](getting-started.md) |
 | Building autocomplete, name lookup, command search, or prefix grouping | [String search](string-search.md) |
 | Accelerating literal `string.Contains` over a live collection | [Substring search](substring-search.md) |
