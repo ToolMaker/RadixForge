@@ -2,12 +2,24 @@
 
 All notable changes to this package are documented here.
 
+## 10.4.0 - 2026-12-31
+
+- [License 2.3, section 4A](LICENSE.txt) makes Ernie Gunning's name
+  optional in required UI and marketing credits. Both [credit options](docs/attribution.md#what-to-display)
+  identify RadixForge and link to the project or give its full URL.
+- READMEs, documentation and written distribution credits still identify
+  Ernie Gunning. Notices, hosting restrictions and section 4B exemptions
+  remain unchanged. Earlier releases keep their terms.
+- All 81 C# files now carry Ernie Gunning's copyright notice and a link
+  to RadixForge. CI checks the headers. The API and indexing behavior
+  are unchanged.
+
 ## 10.3.0 - 2026-12-31
 
-- [License 2.2, section 4B](LICENSE.txt) allows a limited branding exemption
+- [License 2.2, section 4B](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/LICENSE.txt) allows a limited branding exemption
   for a particular public offering only by separate written agreement with
   Ernie Gunning. Section 4A remains the default. See the
-  [product-page example](docs/attribution.md#example-of-an-approved-product-page-exemption).
+  [product-page example](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/docs/attribution.md#example-of-an-approved-product-page-exemption).
 - Public fork and public source repository README credit, distribution
   notices and credits, copyright and license preservation, and section 3
   hosting requirements remain in force. Earlier releases keep their terms.

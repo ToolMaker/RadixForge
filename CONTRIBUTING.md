@@ -44,6 +44,14 @@ These rules describe expected dependencies. They cannot prove that an edit
 has no other effects. Use a manual package build for wider verification.
 A plain `dotnet test` still requests every discovered test.
 
+## C# copyright headers
+
+Start every new C# source file with the six comment lines from
+[the header check](eng/Test-CopyrightHeaders.ps1), followed by a blank line.
+Run `./eng/Test-CopyrightHeaders.ps1` to check the library, tests and
+benchmarks. The check includes untracked, non-ignored C# files locally
+and runs before the build in CI.
+
 ## CI and releases
 
 Pull requests and pushes to main check formatting, build the solution, check

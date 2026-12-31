@@ -1,5 +1,19 @@
 # Release checklist
 
+## Version 10.4.0 source-available license 2.3
+
+1. Check all C# copyright headers with `./eng/Test-CopyrightHeaders.ps1`.
+   Restore locked dependencies, verify formatting, build in Release, run
+   all tests and benchmark validators and compare the API with 1.2.0.
+2. Verify both section 4A credit options, the full credit in written
+   documentation and the unchanged limits on section 4B exemptions.
+   Check the package's license acceptance, authorship, links, symbols,
+   commit and installation in a clean project.
+3. Allow the exact tag `v10.4.0` in the protected `nuget` environment.
+   Verify CI on the release commit before publishing the GitHub release.
+4. Check the public signature, license, symbols and commit. Install and
+   run the consumer test from NuGet.org with an empty cache.
+
 ## Version 10.3.0 source-available license 2.2
 
 1. Restore locked dependencies, check formatting, build in Release, run

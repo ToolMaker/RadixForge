@@ -4,20 +4,25 @@
 
 [RadixForge](https://github.com/ToolMaker/RadixForge) was originally developed by Ernie Gunning.
 
-**Before installing RadixForge 10.3.0**, read the
-[RadixForge Source-Available License 2.2](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/LICENSE.txt).
+**Before installing RadixForge 10.4.0**, read the
+[RadixForge Source-Available License 2.3](https://github.com/ToolMaker/RadixForge/blob/v10.4.0/LICENSE.txt).
 Section 4A requires visible credit for public forks and public offerings
 of the library itself, including modified, renamed and repackaged versions.
 Private forks and products that only use the library as a component
 require no public credit.
 
-Under section 4B, Ernie Gunning can exempt specific branding placements
-for a particular offering only by separate written agreement. Public
-fork and public source repository README credits, distribution credits
-and notices, and the copyright notice and full license remain required.
-The exemption grants no hosting permission. See the
-[product-page example](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/docs/attribution.md#example-of-an-approved-product-page-exemption).
-RadixForge 10.2.0 retains [License 2.1](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/LICENSE.txt).
+For required UI and marketing credits, you may use “Powered by
+[RadixForge](https://github.com/ToolMaker/RadixForge)” with or without naming Ernie Gunning.
+Required credits in READMEs, documentation and written distribution
+notices still name Ernie Gunning. See [both options](https://github.com/ToolMaker/RadixForge/blob/v10.4.0/docs/attribution.md#what-to-display).
+
+Section 4B permits exemptions for specific branding placements only by
+separate written agreement with Ernie Gunning. Public fork and public
+source repository README credits, distribution credits and notices,
+and the copyright notice and full license remain required. The exemption
+grants no hosting permission. See the
+[product-page example](https://github.com/ToolMaker/RadixForge/blob/v10.4.0/docs/attribution.md#example-of-an-approved-product-page-exemption).
+RadixForge 10.3.0 retains [License 2.2](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/LICENSE.txt).
 
 Where the law allows, RadixForge comes without warranties and you cannot
 recover damages for failures, including data loss, recovery costs or
@@ -100,31 +105,36 @@ descriptions.Upsert(101, "Updated searchable text");
 descriptions.Remove(102);
 ```
 
-RadixForge 10.3.0 targets .NET 10 (`net10.0`). The major version
+RadixForge 10.4.0 targets .NET 10 (`net10.0`). The major version
 matches the .NET target. The public API is unchanged from 1.2.0.
 
 ```powershell
-dotnet add package RadixForge --version 10.3.0
+dotnet add package RadixForge --version 10.4.0
 ```
 
 ## Credit on public forks and offerings
 
-Under [section 4A](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/LICENSE.txt), credit the original project in
-the public fork README, with public source and binary distributions and
-in each applicable package, product, marketplace and download description.
-Use a clickable link wherever possible. For plain text, include the full
-repository URL. For example, a fork can use this line.
+Under [section 4A](https://github.com/ToolMaker/RadixForge/blob/v10.4.0/LICENSE.txt), use either line for required
+UI and marketing credits, including product pages and listings.
 
-> Powered by [RadixForge](https://github.com/ToolMaker/RadixForge), originally developed by Ernie Gunning.
+- Powered by [RadixForge](https://github.com/ToolMaker/RadixForge)
+- Powered by [RadixForge](https://github.com/ToolMaker/RadixForge), originally developed by Ernie Gunning.
 
-Keep the copyright notice and full license under section 4. Giving credit
-never grants permission to host RadixForge itself. A separately authorized
-public service must also display credit unless a section 4B agreement
-covers that placement. See [where to put the credit](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/docs/attribution.md).
+Use the full credit in public fork and source repository READMEs,
+documentation and written distribution credits. Link the project name
+where possible and include the full URL elsewhere. Preserve the copyright
+notice and full license. Private forks and ordinary apps using RadixForge
+as a component need no public credit.
+
+Choosing the shorter line needs no exemption. Omitting required branding
+under section 4B still requires a separate written agreement. Neither
+credit nor an exemption grants hosting permission. See the
+[examples](https://github.com/ToolMaker/RadixForge/blob/v10.4.0/docs/attribution.md). For 10.3.0 follow the
+[License 2.2 examples](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/docs/attribution.md).
 
 ## Using RadixForge in the cloud
 
-| Example | Default under License 2.2 |
+| Example | Default under License 2.3 |
 |---|---|
 | Run a private index on your own servers or any cloud provider | Permitted |
 | Search a product catalog inside a paid SaaS application | Permitted |
@@ -133,7 +143,7 @@ covers that placement. See [where to put the credit](https://github.com/ToolMake
 
 If you distribute copies or substantial portions, include the copyright
 notice and full license from `LICENSE.txt` in the package. You can keep
-your application's source private. Releases 10.0.0 to 10.2.0 retain
+your application's source private. Releases 10.0.0 to 10.3.0 retain
 their original terms. Versions through 1.2.0 retain their
 [MIT license](https://github.com/ToolMaker/RadixForge/blob/v1.2.0/LICENSE).
 
