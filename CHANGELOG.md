@@ -2,6 +2,16 @@
 
 All notable changes to this package are documented here.
 
+## 10.1.0 - 2026-12-31
+
+- Read [License 2.0](LICENSE.txt) before upgrading. Sections 5 to 9 cover
+  mandatory rights, warranty and liability exclusions, testing and backups,
+  a limited business indemnity, South African law and jurisdiction.
+- Commercial embedding and cloud use remain permitted. A hosted or managed
+  RadixForge indexing service still requires a separate written license.
+- No change to existing releases, the .NET 10 target, public API or index
+  behavior.
+
 ## 10.0.1 - 2026-12-31
 
 - Corrected the copyright holder, licensor and NuGet author to Ernie Gunning.
@@ -13,7 +23,7 @@ All notable changes to this package are documented here.
 
 - The major version now follows the .NET target. The jump from 1.2.0
   to 10.0.0 keeps the same `net10.0` target, index behavior and public API.
-- The [RadixForge Source-Available License 1.0](LICENSE.txt) permits commercial
+- The [RadixForge Source-Available License 1.0](https://github.com/ToolMaker/RadixForge/blob/v10.0.0/LICENSE.txt) permits commercial
   software, SaaS and cloud deployments. Providing RadixForge itself as a
   hosted or managed indexing service requires a separate written license
   from the licensor. Releases through 1.2.0 retain their MIT terms.

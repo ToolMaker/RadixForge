@@ -2,10 +2,18 @@
 
 **Concurrent, mutable, performance-oriented secondary indexes for .NET 10.**
 
-**License change in 10.0.0.** You can use RadixForge in commercial software,
-including cloud applications and SaaS. Offering RadixForge itself as a
-hosted or managed indexing service requires a separate written license.
-Read the [RadixForge Source-Available License 1.0](https://github.com/ToolMaker/RadixForge/blob/v10.0.1/LICENSE.txt).
+**Read before installing or upgrading to 10.1.0.** The
+[RadixForge Source-Available License 2.0](https://github.com/ToolMaker/RadixForge/blob/v10.1.0/LICENSE.txt)
+changes who bears the risk of loss. Where the law allows, RadixForge comes
+without warranties and you cannot recover damages for failures, including
+data loss, recovery costs or downtime. Test with your workload, keep
+independent backups and verify recovery. Non-consumer businesses may have
+to reimburse Ernie Gunning for certain third-party claims they cause.
+Sections 5 to 9 explain the limits, your rights and South African law.
+
+You can embed RadixForge in commercial software, databases and SaaS on
+any infrastructure. Offering RadixForge itself as a hosted or managed
+indexing service requires a separate written license from Ernie Gunning.
 
 RadixForge provides two complementary in-memory index families:
 
@@ -77,19 +85,16 @@ descriptions.Upsert(101, "Updated searchable text");
 descriptions.Remove(102);
 ```
 
-RadixForge 10.0.1 targets .NET 10 (`net10.0`). The major version
+RadixForge 10.1.0 targets .NET 10 (`net10.0`). The major version
 matches the .NET target. The public API is unchanged from 1.2.0.
 
 ```powershell
-dotnet add package RadixForge --version 10.0.1
+dotnet add package RadixForge --version 10.1.0
 ```
 
 ## Using RadixForge in the cloud
 
-Version 10.0.1 corrects the name of the copyright holder and licensor to
-Ernie Gunning. The permissions and restrictions are unchanged.
-
-| Example | Under the 10.0.1 license |
+| Example | Under License 2.0 |
 |---|---|
 | Run a private index on your own servers or any cloud provider | Permitted |
 | Search a product catalog inside a paid SaaS application | Permitted |
@@ -98,7 +103,8 @@ Ernie Gunning. The permissions and restrictions are unchanged.
 
 If you distribute copies or substantial portions, include the copyright
 notice and full license from `LICENSE.txt` in the package. You can keep
-your application's source private. Versions through 1.2.0 retain their
+your application's source private. Releases 10.0.0 and 10.0.1 retain
+their original terms. Versions through 1.2.0 retain their
 [MIT license](https://github.com/ToolMaker/RadixForge/blob/v1.2.0/LICENSE).
 
 ## Documentation

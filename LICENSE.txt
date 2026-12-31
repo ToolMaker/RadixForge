@@ -1,6 +1,19 @@
-RadixForge Source-Available License 1.0
+RadixForge Source-Available License 2.0
 
 Copyright (c) 2026 Ernie Gunning
+
+IMPORTANT - READ BEFORE USING OR DISTRIBUTING RADIXFORGE
+
+An index can lose data or return incorrect results. Keep independent
+backups and test recovery. Where the law allows, you bear the risk of
+using the Software and cannot recover damages from the people who
+provide it. Some businesses may have to pay for third-party claims
+they cause. Read sections 5 to 9 before deciding whether to proceed.
+
+This license applies to the copy supplied with it. If you choose to
+exercise a permission granted by this license, you accept its terms.
+If you do not agree, do not rely on this license. You keep any rights
+you have independently of it.
 
 1. Permission
 
@@ -43,12 +56,92 @@ copies or substantial portions of the Software. A sublicense may not grant
 broader rights to the Software than you received under this license.
 This license does not change rights granted under earlier releases.
 
-5. Disclaimer
+5. Rights and liabilities that remain
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Nothing in this license excludes or limits any right, remedy, warranty,
+duty or liability that the law does not allow the parties to exclude
+or limit. This includes applicable mandatory consumer protections and
+product liability. Nothing excludes or limits liability for fraud,
+wilful misconduct or gross negligence. No term requires you to bear
+or reimburse any such liability of another person. This section takes
+priority over every other section.
+
+6. No warranty and your responsibilities
+
+To the fullest extent permitted by law, Ernie Gunning, the other
+copyright holders, authors and contributors (together, the "Providers")
+supply the Software "as is" and "as available", without any express,
+implied or statutory warranty. This includes warranties of title,
+non-infringement, merchantability, satisfactory quality, accuracy and
+fitness for a particular purpose. The Providers do not promise that
+the Software is secure, error-free, uninterrupted or compatible with
+your systems, or that defects will be fixed. This license does not
+promise support, maintenance, updates or data recovery.
+
+You are responsible for deciding whether the Software is suitable for
+your intended use, including production use. Test it with your workload
+before deployment and after changes. Keep authoritative records and
+independent backups, protect access to your data and test restoration
+and index rebuilding. An in-memory index can disappear when a process
+stops. Incorrect or incomplete results can lead to wrong decisions.
+Use independent checks and safeguards where a failure could cause harm.
+
+7. Exclusion of liability
+
+Subject to section 5 and to the fullest extent permitted by law, you
+use the Software at your own risk. The Providers exclude all liability
+to you for claims, losses, damages, costs and expenses arising from or
+connected with the Software, this license, or your use, distribution
+or inability to use the Software.
+
+This exclusion covers direct, indirect, incidental, special,
+consequential, exemplary and punitive damages. It includes loss,
+corruption or disclosure of data, incorrect results, costs of restoring
+data or rebuilding indexes, replacement systems or services, downtime,
+business interruption, lost revenue, profits, savings, opportunities
+or goodwill, and claims made against you by others.
+
+It applies whether the claim is based on contract, warranty, delict,
+tort (including ordinary negligence), strict liability or any other
+legal basis, even if the loss was foreseeable, a Provider was warned
+of the possibility, or a remedy failed of its essential purpose.
+If the law allows liability to be limited but not excluded, each
+Provider's liability is limited to the minimum the law permits.
+This license does not require any Provider to defend or indemnify you.
+
+8. Limited business indemnity for third-party claims
+
+This section applies only if you act in the course of a business and
+do not qualify for consumer protection in this transaction. It does
+not apply to personal use or to any consumer.
+
+To the extent permitted by law, you must reimburse Ernie Gunning for
+reasonable, documented legal costs, damages awarded by a final judgment
+and settlements you approve in writing, but only to the extent a third
+party's claim against him was caused by one of these actions.
+
+- your unlawful use or distribution of the Software,
+- your breach of this license,
+- a modification you made to the Software, or
+- a warranty or promise you made to another person on his behalf
+  without his written authority.
+
+You owe nothing under this section for the portion caused by a
+Provider's acts or omissions or a defect in the unmodified Software.
+Ernie Gunning must notify you promptly of the claim, give you a
+reasonable opportunity to control the defence and cooperate reasonably.
+A delay in notice reduces your obligation to the extent it harms your
+defence. Neither party may settle a claim in a way that admits fault
+or imposes an obligation on the other without that party's prior
+written consent. Neither party may unreasonably withhold consent.
+
+9. Governing law, courts and severability
+
+South African law governs this license. The parties submit to the
+non-exclusive jurisdiction of the competent South African courts.
+You retain the protections of any mandatory law that applies to you
+and the right to use any court, tribunal or other dispute process
+available to you under that law.
+
+If a provision cannot be enforced, it is severed only to the extent
+necessary. The remaining provisions continue to apply.

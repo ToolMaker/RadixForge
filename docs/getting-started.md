@@ -2,17 +2,27 @@
 
 ## Requirements and installation
 
-RadixForge 10.0.1 targets .NET 10 (`net10.0`). You can embed it in
-commercial and cloud applications. Offering RadixForge itself as a
-hosted indexing service requires a separate written license. See the
-[license](https://github.com/ToolMaker/RadixForge/blob/v10.0.1/LICENSE.txt).
+**Read before installing or upgrading to 10.1.0.** The
+[RadixForge Source-Available License 2.0](https://github.com/ToolMaker/RadixForge/blob/v10.1.0/LICENSE.txt)
+changes who bears the risk of loss. Where the law allows, RadixForge comes
+without warranties and you cannot recover damages for failures, including
+data loss, recovery costs or downtime. Test with your workload, keep
+independent backups and verify recovery. Non-consumer businesses may have
+to reimburse Ernie Gunning for certain third-party claims they cause.
+Sections 5 to 9 explain the limits, your rights and South African law.
+
+You can embed RadixForge in commercial software, databases and SaaS on
+any infrastructure. Offering RadixForge itself as a hosted or managed
+indexing service requires a separate written license from Ernie Gunning.
+
+RadixForge 10.1.0 targets .NET 10 (`net10.0`).
 
 ```powershell
-dotnet add package RadixForge --version 10.0.1
+dotnet add package RadixForge --version 10.1.0
 ```
 
 The package includes XML documentation and `LICENSE.txt`. You can also
-[download the source](https://github.com/ToolMaker/RadixForge/archive/refs/tags/v10.0.1.zip)
+[download the source](https://github.com/ToolMaker/RadixForge/archive/refs/tags/v10.1.0.zip)
 and run `dotnet build RadixForge/RadixForge.csproj -c Release` from
 the extracted repository with the .NET 10 SDK.
 
