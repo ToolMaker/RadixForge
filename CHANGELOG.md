@@ -2,10 +2,21 @@
 
 All notable changes to this package are documented here.
 
+## 10.5.0 - 2026-12-31
+
+- [License 2.4, section 3A](LICENSE.txt) prohibits reverse engineering,
+  decompilation, disassembly and attempts to recover source code from
+  compiled RadixForge binaries, subject to mandatory legal rights.
+- Reading, modifying, building and testing lawfully obtained source,
+  using the public API and running ordinary functional and performance
+  tests remain permitted. The credit options, branding exemptions,
+  hosting terms, API and indexing behavior are unchanged.
+- Earlier releases keep their original terms.
+
 ## 10.4.0 - 2026-12-31
 
-- [License 2.3, section 4A](LICENSE.txt) makes Ernie Gunning's name
-  optional in required UI and marketing credits. Both [credit options](docs/attribution.md#what-to-display)
+- [License 2.3, section 4A](https://github.com/ToolMaker/RadixForge/blob/v10.4.0/LICENSE.txt) makes Ernie Gunning's name
+  optional in required UI and marketing credits. Both [credit options](https://github.com/ToolMaker/RadixForge/blob/v10.4.0/docs/attribution.md#what-to-display)
   identify RadixForge and link to the project or give its full URL.
 - READMEs, documentation and written distribution credits still identify
   Ernie Gunning. Notices, hosting restrictions and section 4B exemptions

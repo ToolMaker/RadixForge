@@ -1,4 +1,4 @@
-RadixForge Source-Available License 2.3
+RadixForge Source-Available License 2.4
 
 Copyright (c) 2026 Ernie Gunning
 
@@ -49,6 +49,23 @@ Software for its own use, or providing search or indexing features
 within a broader application or database is permitted. The restriction
 applies when the service offered is the indexing capability itself.
 
+3A. Reverse engineering of compiled software
+
+You may not reverse engineer, decompile or disassemble any compiled
+form of the Software, or otherwise attempt to reconstruct its source
+code from a compiled form. This restriction applies to the Software
+in standalone binaries, modified builds and components of other products.
+
+This section does not restrict reading, modifying, building or testing
+source code you lawfully obtain under this license. You may use the
+public API and run ordinary functional and performance tests.
+
+This restriction applies only to the extent permitted by applicable
+law. It does not limit any right that the law does not allow you to
+waive or restrict by agreement, including any such right to observe,
+study or test the Software or to decompile it for interoperability.
+Any conditions imposed by that law still apply.
+
 4. Notices
 
 Include this copyright notice and the full text of this license in all
@@ -58,7 +75,7 @@ This license does not change rights granted under earlier releases.
 
 4A. Visible credit for public forks and offerings
 
-Sections 4A and 4B apply only to copies supplied under License 2.3.
+Sections 4A and 4B apply only to copies supplied under License 2.4.
 Neither section changes the terms of earlier releases.
 
 Give clear, visible credit when you make a fork of RadixForge public or

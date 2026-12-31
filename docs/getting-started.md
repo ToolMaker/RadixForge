@@ -2,8 +2,16 @@
 
 ## Requirements and installation
 
-**Before installing RadixForge 10.4.0**, read the
-[RadixForge Source-Available License 2.3](https://github.com/ToolMaker/RadixForge/blob/v10.4.0/LICENSE.txt).
+**Before installing RadixForge 10.5.0**, read the
+[RadixForge Source-Available License 2.4](https://github.com/ToolMaker/RadixForge/blob/v10.5.0/LICENSE.txt).
+
+**Compiled binaries.** Section 3A prohibits reverse engineering,
+decompiling or disassembling compiled RadixForge binaries, including
+modified or embedded copies, and attempts to recover source from them.
+Mandatory legal rights remain protected. You may still read, modify,
+build and test lawfully obtained source, use the public API and run
+ordinary functional and performance tests.
+
 Section 4A requires visible credit for public forks and public offerings
 of the library itself, including modified, renamed and repackaged versions.
 Private forks and products that only use the library as a component
@@ -12,15 +20,16 @@ require no public credit.
 For required UI and marketing credits, you may use “Powered by
 [RadixForge](https://github.com/ToolMaker/RadixForge)” with or without naming Ernie Gunning.
 Required credits in READMEs, documentation and written distribution
-notices still name Ernie Gunning. See [both options](https://github.com/ToolMaker/RadixForge/blob/v10.4.0/docs/attribution.md#what-to-display).
+notices still name Ernie Gunning. See [both options](https://github.com/ToolMaker/RadixForge/blob/v10.5.0/docs/attribution.md#what-to-display).
 
 Section 4B permits exemptions for specific branding placements only by
 separate written agreement with Ernie Gunning. Public fork and public
 source repository README credits, distribution credits and notices,
 and the copyright notice and full license remain required. The exemption
 grants no hosting permission. See the
-[product-page example](https://github.com/ToolMaker/RadixForge/blob/v10.4.0/docs/attribution.md#example-of-an-approved-product-page-exemption).
-RadixForge 10.3.0 retains [License 2.2](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/LICENSE.txt).
+[product-page example](https://github.com/ToolMaker/RadixForge/blob/v10.5.0/docs/attribution.md#example-of-an-approved-product-page-exemption).
+RadixForge 10.4.0 retains [License 2.3](https://github.com/ToolMaker/RadixForge/blob/v10.4.0/LICENSE.txt).
+Earlier releases keep their original terms.
 
 Where the law allows, RadixForge comes without warranties and you cannot
 recover damages for failures, including data loss, recovery costs or
@@ -33,14 +42,14 @@ You can embed RadixForge in commercial software, databases and SaaS on
 any infrastructure. Offering RadixForge itself as a hosted or managed
 indexing service requires a separate written license from Ernie Gunning.
 
-RadixForge 10.4.0 targets .NET 10 (`net10.0`).
+RadixForge 10.5.0 targets .NET 10 (`net10.0`).
 
 ```powershell
-dotnet add package RadixForge --version 10.4.0
+dotnet add package RadixForge --version 10.5.0
 ```
 
 The package includes XML documentation and `LICENSE.txt`. You can also
-[download the source](https://github.com/ToolMaker/RadixForge/archive/refs/tags/v10.4.0.zip)
+[download the source](https://github.com/ToolMaker/RadixForge/archive/refs/tags/v10.5.0.zip)
 and run `dotnet build RadixForge/RadixForge.csproj -c Release` from
 the extracted repository with the .NET 10 SDK.
 

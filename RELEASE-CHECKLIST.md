@@ -1,5 +1,18 @@
 # Release checklist
 
+## Version 10.5.0 source-available license 2.4
+
+1. Verify the section 3A restriction on compiled binaries, its mandatory
+   rights exception and continued permissions for source code. Compare
+   all other license terms with 10.4.0.
+2. Check headers and formatting, restore locked dependencies, build in
+   Release, run all tests and benchmark validators and compare the API
+   with 1.2.0. Check the package license, README, release notes, author,
+   commit, symbols, license acceptance and clean installation.
+3. Allow the exact tag `v10.5.0` in the protected `nuget` environment.
+   Verify CI before publishing the GitHub release. Check the signature,
+   package contents, symbols and installation from NuGet.org.
+
 ## Version 10.4.0 source-available license 2.3
 
 1. Check all C# copyright headers with `./eng/Test-CopyrightHeaders.ps1`.

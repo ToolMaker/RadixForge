@@ -1,8 +1,10 @@
 # Giving credit to RadixForge
 
-**RadixForge 10.4.0 uses [License 2.3](../LICENSE.txt).** Section 4A lets you choose
-whether to name Ernie Gunning in UI and marketing credits. This
-choice applies only to copies supplied under License 2.3.
+**RadixForge 10.5.0 uses [License 2.4](../LICENSE.txt).** Section 4A
+lets you choose whether to name Ernie Gunning in UI and marketing
+credits. These credit options also apply under [License 2.3](https://github.com/ToolMaker/RadixForge/blob/v10.4.0/LICENSE.txt)
+for RadixForge 10.4.0. The section 3A restriction on reverse engineering
+compiled binaries is new in 2.4 and does not apply to older releases.
 
 RadixForge 10.3.0 retains [License 2.2](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/LICENSE.txt)
 and its [original credit requirements](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/docs/attribution.md).
@@ -80,7 +82,7 @@ notice and full license in copies or substantial portions of the Software.
 
 ## Example of a renamed public fork
 
-A team sells a renamed build of its public fork under License 2.3.
+A team sells a renamed build of its public fork under License 2.4.
 The product page and marketplace listing each say “Powered by [RadixForge](https://github.com/ToolMaker/RadixForge)”.
 The fork README and the credits file shipped with the build each say
 “Powered by [RadixForge](https://github.com/ToolMaker/RadixForge), originally developed by Ernie Gunning.” The team also includes the copyright notice and full license.
