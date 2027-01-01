@@ -124,9 +124,11 @@ public sealed class RadixIndexTests
         index.Add(deseretLower + "name", "deseret");
 
         CollectionAssert.AreEqual(new[] { "sigma" }, index.FindExact("ΣIGMA").ToArray());
+        var matches = (deseretLower + "name").StartsWith(deseretUpper, StringComparison.OrdinalIgnoreCase);
         CollectionAssert.AreEqual(
-            new[] { "deseret" },
+            matches ? new[] { "deseret" } : Array.Empty<string>(),
             index.FindByPrefix(deseretUpper).ToArray());
+        CollectionAssert.AreEqual(new[] { "deseret" }, index.FindByPrefix(deseretLower).ToArray());
     }
 
     [TestMethod]
@@ -292,6 +294,182 @@ public sealed class RadixIndexTests
 
         Assert.ThrowsExactly<ObjectDisposedException>(() => _ = index.Count);
         Assert.ThrowsExactly<ObjectDisposedException>(() => index.Add("key", "value"));
+    }
+
+    [TestMethod]
+    public void DirectRemoval_PreservesFirstEqualInstanceAndComparerSemantics()
+    {
+        IEqualityComparer<string?>[] comparers =
+            [EqualityComparer<string?>.Default, StringComparer.Ordinal, StringComparer.OrdinalIgnoreCase];
+        foreach (var comparer in comparers)
+        {
+            using var index = new RadixIndex<string, string?>(RadixKeyCodecs.Utf16Ordinal, itemEqualityComparer: comparer);
+            var first = new string('z', 3);
+            var last = new string('z', 3);
+            index.Add("key", first);
+            index.Add("key", null);
+            for (var i = 0; i < 64; i++)
+            {
+                index.Add("key", $"item-{i}");
+            }
+
+            index.Add("key", null);
+            index.Add("key", last);
+            Assert.IsTrue(index.Remove("key", new string('z', 3)));
+            Assert.IsTrue(index.Remove("key", null));
+            var survivors = index.FindExact("key");
+            Assert.HasCount(66, survivors);
+            Assert.AreEqual("item-0", survivors[0]);
+            Assert.IsNull(survivors[^2]);
+            Assert.AreSame(last, survivors[^1]);
+            Assert.IsTrue(index.Remove("key", first));
+            Assert.IsFalse(index.Remove("key", last));
+            Assert.AreEqual(comparer.Equals("ITEM-2", "item-2"), index.Remove("key", "ITEM-2"));
+        }
+    }
+
+    [TestMethod]
+    [DataRow(127, 0)]
+    [DataRow(128, 0)]
+    [DataRow(128, 1)]
+    [DataRow(128, 7)]
+    [DataRow(129, 8)]
+    [DataRow(129, 15)]
+    [DataRow(256, 16)]
+    [DataRow(256, 256)]
+    public void BufferedRemoval_PreservesOrderCountsAndCompressedNeighbors(int remove, int survivors)
+    {
+        foreach (var key in new[] { "", "customer", new string('x', 1024) })
+        {
+            using var index = CreateStringIndex(RadixIndexMutationMode.Buffered);
+            var remaining = Enumerable.Range(0, remove + survivors).Select(i => $"id-{i}").ToList();
+            foreach (var item in remaining)
+            {
+                index.Add(key, item);
+            }
+
+            index.Add(key + "-child", "child");
+            index.Add("other", "sibling");
+            index.Compact();
+            var shuffled = remaining.ToArray();
+            new Random(17).Shuffle(shuffled);
+            foreach (var item in shuffled.Take(remove))
+            {
+                Assert.IsTrue(index.Remove(key, item));
+                remaining.Remove(item);
+            }
+
+            Assert.AreEqual(survivors, index.CountExact(key));
+            Assert.AreEqual(new RadixIndexCompactionResult(0, remove), index.Compact());
+            Assert.AreEqual(survivors + 2, index.Count);
+            Assert.AreEqual(survivors + (key.Length == 0 ? 2 : 1), index.CountByPrefix(key));
+            Assert.AreEqual(survivors, index.CountInRange(RadixKeyRange.Between(key, key)));
+            CollectionAssert.AreEqual(remaining.ToArray(), index.FindExact(key).ToArray());
+            CollectionAssert.AreEqual(new[] { "child" }, index.FindExact(key + "-child").ToArray());
+            Assert.IsFalse(index.Remove(key, shuffled[0]));
+            foreach (var item in remaining)
+            {
+                Assert.IsTrue(index.Remove(key, item));
+            }
+
+            index.Add(key, "again");
+            Assert.AreEqual(new RadixIndexCompactionResult(1, survivors), index.Compact());
+            CollectionAssert.AreEqual(new[] { "again" }, index.FindExact(key).ToArray());
+        }
+    }
+
+    [TestMethod]
+    public void BufferedRemoval_AutomaticReplayRespectsEquivalenceAndDuplicateMultiplicity()
+    {
+        using var index = new RadixIndex<int, string?>(RadixKeyCodecs.Int32,
+            new RadixIndexOptions { MutationMode = RadixIndexMutationMode.Buffered, AutomaticCompactionThreshold = 128 },
+            itemEqualityComparer: StringComparer.OrdinalIgnoreCase);
+        var model = new List<string?>();
+        for (var i = 0; i < 512; i++)
+        {
+            var id = i % 13 == 0 ? null : i % 2 == 0 ? $"ID-{i % 17}" : $"id-{i % 17}";
+            index.Add(42, id);
+            model.Add(id);
+        }
+
+        Assert.AreEqual(0, index.PendingAdditionCount);
+        var order = model.ToArray();
+        new Random(371).Shuffle(order);
+        for (var i = 0; i < order.Length; i++)
+        {
+            var target = order[i]?.ToLowerInvariant();
+            model.RemoveAt(model.FindIndex(value => StringComparer.OrdinalIgnoreCase.Equals(value, target)));
+            Assert.IsTrue(index.Remove(42, target));
+            if ((i + 1) % 128 == 0)
+            {
+                Assert.AreEqual(0, index.PendingRemovalCount);
+                CollectionAssert.AreEqual(model.ToArray(), index.FindExact(42).ToArray());
+            }
+        }
+
+        Assert.AreEqual(0, index.Count);
+    }
+
+    [TestMethod]
+    public void BufferedRemoval_ReverseBatchDoesNotConsumeTheLastEqualInstance()
+    {
+        using var index = CreateStringIndex(RadixIndexMutationMode.Buffered);
+        var last = new string('z', 3);
+        index.Add("same", "id-0");
+        index.Add("same", new string('z', 3));
+        for (var i = 1; i < 255; i++)
+        {
+            index.Add("same", $"id-{i}");
+        }
+
+        index.Add("same", last);
+        index.Compact();
+        Assert.IsTrue(index.Remove("same", "zzz"));
+        for (var i = 254; i >= 128; i--)
+        {
+            Assert.IsTrue(index.Remove("same", $"id-{i}"));
+        }
+
+        Assert.AreEqual(128, index.Compact().RemovedCount);
+        var survivors = index.FindExact("same");
+        Assert.HasCount(129, survivors);
+        Assert.AreEqual("id-0", survivors[0]);
+        Assert.AreSame(last, survivors[^1]);
+    }
+
+    [TestMethod]
+    public void BufferedRemoval_ThrowingComparerKeepsValuesAndPendingRemovalsRetryable()
+    {
+        var comparer = new InterruptibleComparer();
+        using var index = new RadixIndex<int, int>(RadixKeyCodecs.Int32,
+            new RadixIndexOptions { MutationMode = RadixIndexMutationMode.Buffered, AutomaticCompactionThreshold = 0 },
+            itemEqualityComparer: comparer);
+        foreach (var id in Enumerable.Range(0, 256))
+        {
+            index.Add(42, id);
+        }
+
+        index.Compact();
+        foreach (var id in Enumerable.Range(0, 128))
+        {
+            Assert.IsTrue(index.Remove(42, id));
+        }
+
+        comparer.FailOn = 77;
+        Assert.ThrowsExactly<InvalidOperationException>(() => index.Compact());
+        comparer.FailOn = null;
+        Assert.AreEqual(128, index.PendingRemovalCount);
+        Assert.IsFalse(index.Remove(42, 77));
+        CollectionAssert.AreEqual(Enumerable.Range(128, 128).ToArray(), index.FindExact(42).ToArray());
+        Assert.AreEqual(new RadixIndexCompactionResult(0, 128), index.Compact());
+        CollectionAssert.AreEqual(Enumerable.Range(128, 128).ToArray(), index.FindExact(42).ToArray());
+    }
+
+    private sealed class InterruptibleComparer : IEqualityComparer<int>
+    {
+        public int? FailOn { get; set; }
+        public bool Equals(int x, int y) => x == y;
+        public int GetHashCode(int obj) => obj == FailOn ? throw new InvalidOperationException() : obj;
     }
 
     private static RadixIndex<string, string> CreateStringIndex(

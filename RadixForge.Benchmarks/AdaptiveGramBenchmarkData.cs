@@ -12,7 +12,9 @@ internal static class AdaptiveGramBenchmarkData
     public const string BroadNeedle = "record-";
     public const string OnePercentNeedle = "one-percent-token";
     public const string RareNeedle = "record-00054321";
-    public const string TenPercentNeedle = "ten-percent-token";
+    // Keep the original literal and corpus. Every hundredth row is already
+    // assigned to OnePercentNeedle, leaving nine rows per hundred here.
+    public const string NinePercentNeedle = "ten-percent-token";
     public const string TwoCharacterNeedle = "or";
 
     public static string[] CreateValues(int count)
@@ -25,7 +27,7 @@ internal static class AdaptiveGramBenchmarkData
             var selectivityToken = id % 100 == 0
                 ? OnePercentNeedle
                 : id % 10 == 0
-                    ? TenPercentNeedle
+                    ? NinePercentNeedle
                     : "ordinary-content";
             values[id] = $"record-{id:D8}-{mixedA:x8}-{selectivityToken}-{mixedB:x8}";
         }

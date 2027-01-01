@@ -6,6 +6,10 @@ prototype measurements for `RadixIndex<TKey,TItem>`.
 It also contains the production `AdaptiveGramIndex<TItem>` contains-query
 comparison and correctness validator.
 
+Use the [10.7.0 comparison](../PRODUCTION-BENCHMARKS.md) for release
+results and the exact set of timed methods. The broader harness below
+also contains development experiments with different contracts.
+
 ## Correctness Gate
 
 Run the complete Release gate before recording performance:
@@ -71,7 +75,7 @@ dotnet run -c Release --project `
   --filter "*AdaptiveGramIndexBenchmarks*"
 ```
 
-The matrix includes a rare literal, 1% and 10% cardinality, a universal broad
+The matrix includes a rare literal, 1% and 9% cardinality, a universal broad
 literal, and a two-code-unit scan fallback. Results are recorded in
 [`SUBSTRING-INDEX-BENCHMARKS.md`](../SUBSTRING-INDEX-BENCHMARKS.md).
 
@@ -181,21 +185,22 @@ Accepted names are `sorted-list`, `radix`, `packed`, `c5`, `kaos`, `devam`,
 [`INTERFACEDB-RANGE-NUGET-BENCHMARKS.md`](../INTERFACEDB-RANGE-NUGET-BENCHMARKS.md)
 for the measured decision.
 
-Run the final production visitor measurements:
-
-```powershell
-dotnet run -c Release --project `
-  RadixForge.Benchmarks -- `
-  --filter "*RadixForge*"
-```
-
-The RadixForge visitor rows use `RadixIndex<string,int>` with the canonical
-UTF-16 ordinal codec and direct mutation mode. The visitor callback computes
-the same checksum as competitor enumeration without materializing results.
-
 ## Competitive Validation
 
-The competitive groups use one common 50,000-entry, one-value-per-key dataset:
+The release uses 50,000 unique ordinal string keys. Each maps to a string
+storage path. The validator checks all keys, the complete set of paths for
+each prefix and every mapping after replacement. It runs outside the timed
+iterations. The exact methods read a path for every hit. The prefix methods
+enumerate paths and consume the same two ID digits from each. No filter
+changes the output of any adapter.
+
+The original integer prototype is a different workload. PrefixLookup
+0.1.17 returned extra default values when enumerating the positive integer
+IDs. A sum alone missed them. The validator reports that observation, and
+the harness omits the affected integer prefix timings. Visitor, count-only
+and pre-encoded experiments are also outside the release comparison.
+
+These commands run the wider groups, including controls and other settings.
 
 ```powershell
 dotnet run -c Release --project `

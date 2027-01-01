@@ -47,6 +47,7 @@ internal static class PrototypeBenchmarkValidator
 
         benchmarks.SetupIteration();
         results.Add(benchmarks.Replace5000_RadixForge());
+        benchmarks.ValidateRadixReplacement();
         benchmarks.SetupIteration();
         results.Add(benchmarks.Replace5000_PathCompressedChar());
         benchmarks.SetupIteration();
@@ -59,8 +60,10 @@ internal static class PrototypeBenchmarkValidator
         results.Add(benchmarks.Replace5000_PatriciaUtf8_Core());
         benchmarks.SetupIteration();
         results.Add(benchmarks.Replace5000_KTrie());
+        benchmarks.ValidateKTrieReplacement();
         benchmarks.SetupIteration();
         results.Add(benchmarks.Replace5000_Dictionary());
+        benchmarks.ValidateDictionaryReplacement();
         benchmarks.Cleanup();
 
         AssertEqual(results, "Prototype mutation counts differ.");
@@ -89,6 +92,7 @@ internal static class PrototypeBenchmarkValidator
         benchmarks.Setup();
         try
         {
+            benchmarks.ValidateProductionResults();
             AssertEqual(
                 [
                     benchmarks.Exact_RadixForge(),
@@ -114,7 +118,6 @@ internal static class PrototypeBenchmarkValidator
                     benchmarks.Prefix50_ByteRadixUtf8_EndToEnd(),
                     benchmarks.Prefix50_ByteRadixUtf16_Core(),
                     benchmarks.Prefix50_PatriciaUtf8_Core(),
-                    benchmarks.Prefix50_PrefixLookup(),
                     benchmarks.Prefix50_KTrie()
                 ],
                 "Selective string prefix checksums differ.");
@@ -128,7 +131,6 @@ internal static class PrototypeBenchmarkValidator
                     benchmarks.Prefix5000_ByteRadixUtf8_EndToEnd(),
                     benchmarks.Prefix5000_ByteRadixUtf16_Core(),
                     benchmarks.Prefix5000_PatriciaUtf8_Core(),
-                    benchmarks.Prefix5000_PrefixLookup(),
                     benchmarks.Prefix5000_KTrie()
                 ],
                 "Broad string prefix checksums differ.");

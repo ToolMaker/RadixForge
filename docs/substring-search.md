@@ -302,3 +302,15 @@ persist source values and rebuild or separately persist its index lifecycle.
 The benchmarked default is most valuable for needles of at least three UTF-16
 code units and selective to moderately broad matches. Always replay real field
 values and query distributions before choosing compaction and density settings.
+
+For a longer literal with dense postings, `AnyContaining` and queries limited
+to one result can stop before building a full candidate bitmap. They inspect
+at most four 64-bit words and verify up to four candidates against the
+original text first. If that finds no visible match, the complete search
+still runs. The shortcut preserves hidden rows, cancellation and ordinal
+matching. It does not speed up counting or returning every match.
+
+Search skips the pending dictionary when it is empty. Once at least 256
+pending entries drain to zero, the last removal clears the previously used
+slots while retaining capacity for the next fill. A sparse overlay that
+never drains may still be worth compacting.

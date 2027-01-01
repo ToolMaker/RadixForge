@@ -6,8 +6,6 @@
 // https://github.com/ToolMaker/RadixForge
 
 using System.Diagnostics;
-using KTrie;
-using TrieHard.PrefixLookup;
 
 namespace RadixForge.Benchmarks;
 
@@ -60,42 +58,25 @@ internal static class CompetitiveRetainedMemoryProbe
                 }
             case "radix-forge-direct":
                 {
-                    var index = RadixForgeBenchmarkFactory.Create(
-                        mutationMode: RadixIndexMutationMode.Direct);
-                    index.AddRange(entries);
+                    var index = CompetitiveIndexHelpers.BuildDirect(entries, StringComparison.Ordinal);
                     count = index.Count;
                     return index;
                 }
             case "ktrie":
                 {
-                    TrieDictionary<string> index = CompetitiveIndexHelpers.CreateKTrie(StringComparison.Ordinal);
-                    foreach (var entry in entries)
-                    {
-                        index.Add(entry.Key, entry.Value);
-                    }
-
+                    var index = CompetitiveIndexHelpers.BuildKTrie(entries, StringComparison.Ordinal);
                     count = index.Count;
                     return index;
                 }
             case "prefix-lookup":
                 {
-                    PrefixLookup<string> index = CompetitiveIndexHelpers.CreatePrefixLookup(StringComparison.Ordinal);
-                    foreach (var entry in entries)
-                    {
-                        index[entry.Key] = entry.Value;
-                    }
-
+                    var index = CompetitiveIndexHelpers.BuildPrefixLookup(entries, StringComparison.Ordinal);
                     count = index.Count;
                     return index;
                 }
             case "dictionary":
                 {
-                    var index = new Dictionary<string, string>(entries.Length, StringComparer.Ordinal);
-                    foreach (var entry in entries)
-                    {
-                        index.Add(entry.Key, entry.Value);
-                    }
-
+                    var index = CompetitiveIndexHelpers.BuildDictionary(entries, StringComparison.Ordinal);
                     count = index.Count;
                     return index;
                 }
@@ -123,6 +104,11 @@ internal static class CompetitiveRetainedMemoryProbe
         stopwatch.Stop();
         RetainedMemoryProbe.ForceCollection();
         var retainedBytes = GC.GetTotalMemory(forceFullCollection: true) - before;
+
+        if (count != entryCount)
+        {
+            throw new InvalidOperationException($"Expected {entryCount} entries, found {count} in {implementation}.");
+        }
 
         RetainedMemoryProbe.Write(new
         {

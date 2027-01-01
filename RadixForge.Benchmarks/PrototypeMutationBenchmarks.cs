@@ -83,6 +83,28 @@ public class PrototypeMutationBenchmarks
     public void Cleanup()
         => _radixForge?.Dispose();
 
+    internal void ValidateRadixReplacement()
+        => ValidateReplacement(key => _radixForge!.FindExact(key).SingleOrDefault());
+
+    internal void ValidateKTrieReplacement()
+        => ValidateReplacement(key => _kTrie.TryGetValue(key, out var value) ? value : 0);
+
+    internal void ValidateDictionaryReplacement()
+        => ValidateReplacement(key => _dictionary.GetValueOrDefault(key));
+
+    private void ValidateReplacement(Func<string, int> getValue)
+    {
+        for (var id = 0; id < _initialKeys.Length; id++)
+        {
+            var replaced = id < 5000;
+            if ((replaced && getValue(_initialKeys[id]) != 0)
+                || getValue(replaced ? _replacementKeys[id] : _initialKeys[id]) != id + 1)
+            {
+                throw new InvalidOperationException($"Replacement results differ at ID {id}.");
+            }
+        }
+    }
+
     [Benchmark(Baseline = true)]
     public int Replace5000_RadixForge()
     {

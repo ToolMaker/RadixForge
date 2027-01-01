@@ -37,19 +37,10 @@ public class CompetitiveReadBenchmarks
             ? StringComparer.Ordinal
             : StringComparer.OrdinalIgnoreCase;
 
-        _radixForge = RadixForgeBenchmarkFactory.Create(Comparison);
-        _radixForge.AddRange(_list);
-        _radixForge.Compact();
-
-        _kTrie = CompetitiveIndexHelpers.CreateKTrie(Comparison);
-        _prefixLookup = CompetitiveIndexHelpers.CreatePrefixLookup(Comparison);
-        _dictionary = new Dictionary<string, string>(_list.Length, _stringComparer);
-        foreach (var entry in _list)
-        {
-            _kTrie.Add(entry.Key, entry.Value);
-            _prefixLookup[entry.Key] = entry.Value;
-            _dictionary.Add(entry.Key, entry.Value);
-        }
+        _radixForge = CompetitiveIndexHelpers.BuildDirect(_list, Comparison);
+        _kTrie = CompetitiveIndexHelpers.BuildKTrie(_list, Comparison);
+        _prefixLookup = CompetitiveIndexHelpers.BuildPrefixLookup(_list, Comparison);
+        _dictionary = CompetitiveIndexHelpers.BuildDictionary(_list, Comparison);
 
         _sorted = _list
             .OrderBy(static entry => entry.Key, _stringComparer)
@@ -57,7 +48,7 @@ public class CompetitiveReadBenchmarks
 
         _exactHits = Enumerable.Range(0, 1_000)
             .Select(id => CompetitiveIndexHelpers.PrepareQuery(
-                _list[(id * 7_919) % _list.Length].Key,
+                new string(_list[(id * 7_919) % _list.Length].Key.AsSpan()),
                 Comparison))
             .ToArray();
         _selectivePrefixes = Enumerable.Range(0, 100)
@@ -66,6 +57,50 @@ public class CompetitiveReadBenchmarks
                 Comparison))
             .ToArray();
         _broadPrefix = [CompetitiveIndexHelpers.PrepareQuery("customer-0", Comparison)];
+    }
+
+    // The timed methods consume every path. Independently check the complete
+    // contents, including duplicate multiplicity, before publishing scores.
+    internal void ValidateResults()
+    {
+        foreach (var entry in _list)
+        {
+            var key = CompetitiveIndexHelpers.PrepareQuery(new string(entry.Key.AsSpan()), Comparison);
+            if (!_radixForge.EnumerateExact(key).SequenceEqual([entry.Value], StringComparer.Ordinal)
+                || _kTrie[key] != entry.Value || _prefixLookup[key] != entry.Value
+                || _dictionary[key] != entry.Value)
+            {
+                throw new InvalidOperationException($"Exact retrieval failed at {entry.Key} ({Comparison}).");
+            }
+        }
+
+        foreach (var prefix in _selectivePrefixes.Concat(_broadPrefix))
+        {
+            var expected = _list.Where(entry => entry.Key.StartsWith(prefix, Comparison))
+                .Select(entry => entry.Value).Order(StringComparer.Ordinal).ToArray();
+            if (expected.Length != (prefix == _broadPrefix[0] ? 5_000 : 50))
+            {
+                throw new InvalidOperationException($"Wrong fixture cardinality at {prefix}.");
+            }
+
+            var paths = new List<string>();
+            foreach (var path in _prefixLookup.SearchValues(prefix))
+            {
+                paths.Add(path);
+            }
+
+            Check("PrefixLookup", paths);
+            Check("KTrie", _kTrie.EnumerateByPrefix(prefix).Select(entry => entry.Value));
+            Check("RadixForge", _radixForge.EnumerateByPrefix(prefix));
+
+            void Check(string name, IEnumerable<string> actual)
+            {
+                if (!expected.SequenceEqual(actual.Order(StringComparer.Ordinal), StringComparer.Ordinal))
+                {
+                    throw new InvalidOperationException($"{name} returned different paths for {prefix} ({Comparison}).");
+                }
+            }
+        }
     }
 
     [GlobalCleanup]
@@ -80,7 +115,10 @@ public class CompetitiveReadBenchmarks
         var checksum = 0;
         foreach (var key in _exactHits)
         {
-            checksum += _radixForge.CountExact(key);
+            foreach (var value in _radixForge.EnumerateExact(key))
+            {
+                checksum += Consume(value);
+            }
         }
 
         return checksum;
@@ -92,7 +130,7 @@ public class CompetitiveReadBenchmarks
         var checksum = 0;
         foreach (var key in _exactHits)
         {
-            checksum += _kTrie.TryGetValue(key, out _) ? 1 : 0;
+            checksum += Consume(_kTrie[key]);
         }
 
         return checksum;
@@ -104,7 +142,7 @@ public class CompetitiveReadBenchmarks
         var checksum = 0;
         foreach (var key in _exactHits)
         {
-            checksum += _prefixLookup[key] is null ? 0 : 1;
+            checksum += Consume(_prefixLookup[key]!);
         }
 
         return checksum;
@@ -116,7 +154,7 @@ public class CompetitiveReadBenchmarks
         var checksum = 0;
         foreach (var key in _exactHits)
         {
-            checksum += _dictionary.TryGetValue(key, out _) ? 1 : 0;
+            checksum += Consume(_dictionary[key]);
         }
 
         return checksum;
@@ -131,7 +169,7 @@ public class CompetitiveReadBenchmarks
             var index = CompetitiveIndexHelpers.LowerBound(_sorted, key, _stringComparer);
             checksum += index < _sorted.Length
                 && _stringComparer.Equals(_sorted[index].Key, key)
-                    ? 1
+                    ? Consume(_sorted[index].Value)
                     : 0;
         }
 
@@ -190,6 +228,10 @@ public class CompetitiveReadBenchmarks
     public int Prefix5000_ListScan()
         => ScanPrefixes(_broadPrefix);
 
+    // Consume two varying digits from the common "storage/NNNNNNNN.idb"
+    // payload. The full, untimed comparison catches equal-length substitutions.
+    private static int Consume(string path) => (path[^6] << 8) + path[^5];
+
     private int EnumerateRadixForgePrefixes(IEnumerable<string> prefixes)
     {
         var checksum = 0;
@@ -197,7 +239,7 @@ public class CompetitiveReadBenchmarks
         {
             foreach (var value in _radixForge.EnumerateByPrefix(prefix))
             {
-                checksum += value.Length;
+                checksum += Consume(value);
             }
         }
 
@@ -211,7 +253,7 @@ public class CompetitiveReadBenchmarks
         {
             foreach (var entry in _kTrie.EnumerateByPrefix(prefix))
             {
-                checksum += entry.Value.Length;
+                checksum += Consume(entry.Value);
             }
         }
 
@@ -225,7 +267,7 @@ public class CompetitiveReadBenchmarks
         {
             foreach (var value in _prefixLookup.SearchValues(prefix))
             {
-                checksum += value.Length;
+                checksum += Consume(value);
             }
         }
 
@@ -241,7 +283,7 @@ public class CompetitiveReadBenchmarks
             while (index < _sorted.Length
                    && _sorted[index].Key.StartsWith(prefix, Comparison))
             {
-                checksum += _sorted[index].Value.Length;
+                checksum += Consume(_sorted[index].Value);
                 index++;
             }
         }
@@ -258,7 +300,7 @@ public class CompetitiveReadBenchmarks
             {
                 if (entry.Key.StartsWith(prefix, Comparison))
                 {
-                    checksum += entry.Value.Length;
+                    checksum += Consume(entry.Value);
                 }
             }
         }

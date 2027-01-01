@@ -34,8 +34,10 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
     /// <summary>The number of UTF-16 code units in each indexed gram.</summary>
     public const int IndexedGramLength = 3;
 
+    private const int DeltaResetThreshold = 256;
     private readonly int _automaticCompactionThreshold;
     private Dictionary<TItem, string> _delta;
+    private bool _clearDeltaWhenEmpty;
     private readonly IEqualityComparer<TItem> _itemEqualityComparer;
     private readonly ReaderWriterLockSlim _lock = new();
     private readonly double _scanFallbackRatio;
@@ -200,7 +202,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
         try
         {
             _main = Segment.CreateEmpty(_itemEqualityComparer);
-            _delta.Clear();
+            ClearDelta();
             _tombstones.Clear();
             _count = 0;
             Volatile.Write(ref _lastBackgroundError, null);
@@ -259,7 +261,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
             _admitting?.Next?.Completion.TrySetCanceled();
             _admitting = null;
             _main = Segment.CreateEmpty(_itemEqualityComparer);
-            _delta.Clear();
+            ClearDelta();
             _tombstones.Clear();
             _count = 0;
             Volatile.Write(ref _lastBackgroundError, null);
@@ -334,7 +336,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
                 _tombstones.EnsureCapacity(_main.Count);
             }
 
-            if (!_delta.Remove(item) && (!committed || _tombstones.Contains(slot)))
+            if (!RemovePending(item) && (!committed || _tombstones.Contains(slot)))
             {
                 return false;
             }
@@ -530,6 +532,34 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
         return result;
     }
 
+    private bool RemovePending(TItem item)
+    {
+        if (!_delta.Remove(item))
+        {
+            return false;
+        }
+
+        // A dictionary enumerator walks previously occupied slots after a
+        // drain and refill. Clear them once after a large drain, keeping the
+        // allocation without clearing a large buffer on every single edit.
+        if (_delta.Count == DeltaResetThreshold - 1)
+        {
+            _clearDeltaWhenEmpty = true;
+        }
+        else if (_delta.Count == 0 && _clearDeltaWhenEmpty)
+        {
+            ClearDelta();
+        }
+
+        return true;
+    }
+
+    private void ClearDelta()
+    {
+        _delta.Clear();
+        _clearDeltaWhenEmpty = false;
+    }
+
     private void ResetOverlay()
     {
         // Drop a one-off bulk allocation without walking all its entries under
@@ -538,10 +568,11 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
         if (_delta.Count > 2L * usual)
         {
             _delta = new Dictionary<TItem, string>(usual, _itemEqualityComparer);
+            _clearDeltaWhenEmpty = false;
         }
         else
         {
-            _delta.Clear();
+            ClearDelta();
         }
 
         _tombstones.Clear();
@@ -675,7 +706,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (substring.Length == 0 && results is null && visitor is null)
+        if (_count == 0 || (substring.Length == 0 && results is null && visitor is null))
         {
             return Math.Min(_count, maxResults);
         }
@@ -689,7 +720,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
             visitor,
             cancellationToken);
 
-        if (matched >= maxResults)
+        if (matched >= maxResults || _delta.Count == 0)
         {
             return matched;
         }
@@ -1188,11 +1219,20 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
 
             // A longer literal may have only one distinct gram. It still requires
             // verification against the original string, even in a count-only query.
-            return postings[shortestIndex].Sparse is not null
-                ? SearchSparse(substring, postings, shortestIndex, scanFallbackRatio, tombstones,
-                    maxResults, results, visitor, cancellationToken)
-                : SearchDense(substring, postings, shortestIndex, scanFallbackRatio, tombstones,
+            if (postings[shortestIndex].Sparse is not null)
+            {
+                return SearchSparse(substring, postings, shortestIndex, scanFallbackRatio, tombstones,
                     maxResults, results, visitor, cancellationToken);
+            }
+
+            if (maxResults == 1 && TryFirstDenseMatch(
+                substring, postings, shortestIndex, tombstones, results, visitor, cancellationToken))
+            {
+                return 1;
+            }
+
+            return SearchDense(substring, postings, shortestIndex, scanFallbackRatio, tombstones,
+                maxResults, results, visitor, cancellationToken);
         }
 
         public bool TryGetText(TItem item, HiddenSlots tombstones, out string? text)
@@ -1582,6 +1622,54 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
             }
 
             return matched;
+        }
+
+        // Check a bounded prefix of the intersection for a one-result query.
+        // A failed probe emits nothing, so the normal search can start at zero.
+        private bool TryFirstDenseMatch(
+            string substring,
+            ReadOnlySpan<Posting> postings,
+            int shortestIndex,
+            HiddenSlots tombstones,
+            List<TItem>? results,
+            Action<TItem>? visitor,
+            CancellationToken cancellationToken)
+        {
+            const int wordLimit = 4;
+            const int verificationLimit = 4;
+            var words = postings[shortestIndex].Dense!;
+            var verified = 0;
+            for (var i = 0; i < Math.Min(wordLimit, words.Length); i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var candidates = words[i] & ~tombstones.Word(i);
+                for (var p = 0; p < postings.Length && candidates != 0; p++)
+                {
+                    if (p != shortestIndex && postings[p].Count != _texts.Length)
+                    {
+                        candidates &= postings[p].Dense![i];
+                    }
+                }
+
+                while (candidates != 0)
+                {
+                    var slot = (i << 6) + BitOperations.TrailingZeroCount(candidates);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (slot < _texts.Length && EmitIfMatched(slot, substring, tombstones, results, visitor))
+                    {
+                        return true;
+                    }
+
+                    if (++verified == verificationLimit)
+                    {
+                        return false;
+                    }
+
+                    candidates &= candidates - 1;
+                }
+            }
+
+            return false;
         }
 
         private int SearchDense(

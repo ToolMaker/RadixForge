@@ -3,6 +3,15 @@
 RadixForge uses .NET strings as ordered UTF-16 code-unit sequences. It is a
 good fit when the query is “equal to this key” or “starts with this prefix.”
 
+`Utf16OrdinalIgnoreCase` shares a bounded cache of 4,096 character mappings
+across indexes. The table uses about 16 KiB when first needed. It holds only
+individual non-ASCII code units and their verified uppercase equivalents.
+It never retains an input string. Two characters can use the same slot.
+When that happens the codec checks the original character and recomputes
+the mapping on a miss. Supplementary characters and unpaired surrogates
+stay on the existing UTF-16 path. The ordinal case-sensitive codec is
+unchanged.
+
 ## Autocomplete candidates
 
 ```csharp

@@ -86,7 +86,13 @@ function Test-RadixReleasePair {
                         throw 'Expected the package license file, license acceptance and README metadata.'
                     }
 
-                    foreach ($name in 'LICENSE.txt', 'README.md') {
+                    $sourceRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+                    $guides = @(Get-ChildItem -LiteralPath (Join-Path $sourceRoot 'docs') -Filter '*.md' -File -Recurse |
+                        ForEach-Object { [IO.Path]::GetRelativePath($sourceRoot, $_.FullName).Replace('\', '/') })
+                    if ($guides -cnotcontains 'docs/performance-and-selection.md') {
+                        throw 'The release source has no performance guide.'
+                    }
+                    foreach ($name in @('LICENSE.txt', 'README.md') + $guides) {
                         $packed = Read-RadixPackageEntry $package $name
                         $source = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot "..\$name"))
                         if (![Linq.Enumerable]::SequenceEqual($packed, $source)) {
@@ -213,6 +219,38 @@ if (background.LastBackgroundCompactionError is not null || background.PendingMu
     || !background.FindContaining("value").SequenceEqual([1]) || background.AnyContaining("second"))
 {
     throw new InvalidOperationException("Background compaction failed.");
+}
+
+foreach (var mode in new[] { RadixIndexMutationMode.Direct, RadixIndexMutationMode.Buffered })
+{
+    using var shared = new RadixIndex<string, int>(RadixKeyCodecs.Utf16OrdinalIgnoreCase,
+        new RadixIndexOptions { MutationMode = mode, AutomaticCompactionThreshold = 128 });
+    foreach (var id in Enumerable.Range(0, 256))
+    {
+        shared.Add("München", id);
+    }
+
+    foreach (var id in Enumerable.Range(0, 128).Reverse())
+    {
+        if (!shared.Remove("MÜNCHEN", id * 2))
+        {
+            throw new InvalidOperationException("Shared-key removal failed.");
+        }
+    }
+
+    if (shared.PendingRemovalCount != 0 ||
+        !shared.FindExact("münchen").Order().SequenceEqual(Enumerable.Range(0, 128).Select(i => i * 2 + 1)))
+    {
+        throw new InvalidOperationException("Unexpected shared-key survivors.");
+    }
+}
+
+using var dense = new AdaptiveGramIndex<int>();
+dense.UpsertRange(Enumerable.Range(0, 512).Select(i => (i, i == 0 ? "abcd" : "abc-bcd")));
+dense.Compact();
+if (!dense.AnyContaining("abcd") || !dense.Remove(0) || dense.AnyContaining("abcd"))
+{
+    throw new InvalidOperationException("Dense substring verification failed.");
 }
 
 Console.WriteLine("RadixForge package smoke test passed.");

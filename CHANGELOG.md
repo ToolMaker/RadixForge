@@ -2,6 +2,27 @@
 
 All notable changes to this package are documented here.
 
+## 10.7.0 - 2027-01-01
+
+- Direct removal can take the last ID immediately when its frequency proves
+  that it is unique. Other removals still take the first equal occurrence.
+- Buffered compaction groups large sets of removals at one key. It preserves
+  the order of the surviving values and updates subtree counts once per group.
+- Dense substring searches requesting one result check a bounded set of
+  candidates before preparing a full bitmap. Every hit still passes ordinal
+  verification. Searches skip an empty pending dictionary and reuse its
+  storage after a large drain.
+- Ordinal-ignore-case encoding reuses verified mappings for non-ASCII BMP
+  characters in a bounded, shared table. Supplementary characters and
+  unpaired surrogates keep their original handling.
+- Refreshed the [performance comparisons](PRODUCTION-BENCHMARKS.md). The
+  unchanged substring corpus has 9,000 matches for the query formerly
+  labelled 10%, because every hundredth row uses a different token.
+  Cross-library reads now consume the same string paths. Validation compares
+  every matching path, including duplicates. The comparison omits methods
+  without equivalent results or operations.
+- No changes to the public API, dependencies or [License 2.5](LICENSE.txt).
+
 ## 10.6.0 - 2027-01-01
 
 - [License 2.5, section 4A](LICENSE.txt) allows a single readable credit

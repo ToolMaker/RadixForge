@@ -49,17 +49,9 @@ public class CompetitiveMutationBenchmarks
         _automaticRadixForge.AddRange(_initial);
         _automaticRadixForge.Compact();
 
-        _directRadixForge = RadixForgeBenchmarkFactory.Create(
-            mutationMode: RadixIndexMutationMode.Direct);
-        _directRadixForge.AddRange(_initial);
-
-        _kTrie = CompetitiveIndexHelpers.CreateKTrie(StringComparison.Ordinal);
-        _dictionary = new Dictionary<string, string>(_initial.Length, StringComparer.Ordinal);
-        foreach (var entry in _initial)
-        {
-            _kTrie.Add(entry.Key, entry.Value);
-            _dictionary.Add(entry.Key, entry.Value);
-        }
+        _directRadixForge = CompetitiveIndexHelpers.BuildDirect(_initial, StringComparison.Ordinal);
+        _kTrie = CompetitiveIndexHelpers.BuildKTrie(_initial, StringComparison.Ordinal);
+        _dictionary = CompetitiveIndexHelpers.BuildDictionary(_initial, StringComparison.Ordinal);
     }
 
     [IterationCleanup]
@@ -115,6 +107,36 @@ public class CompetitiveMutationBenchmarks
         }
 
         return _dictionary.Count;
+    }
+
+    internal void ValidateDirect()
+        => ValidateReplacement(key => _directRadixForge.EnumerateExact(key).SingleOrDefault());
+
+    internal void ValidateKTrie()
+        => ValidateReplacement(key => _kTrie.TryGetValue(key, out var value) ? value : null);
+
+    internal void ValidateDictionary()
+        => ValidateReplacement(_dictionary.GetValueOrDefault);
+
+    private void ValidateReplacement(Func<string, string?> lookup)
+    {
+        var removed = _removals.Select(pair => pair.Key).ToHashSet(StringComparer.Ordinal);
+        foreach (var entry in _initial)
+        {
+            var expected = removed.Contains(entry.Key) ? null : entry.Value;
+            if (!string.Equals(lookup(entry.Key), expected, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"Unexpected value after replacing {entry.Key}.");
+            }
+        }
+
+        foreach (var entry in _additions)
+        {
+            if (!string.Equals(lookup(entry.Key), entry.Value, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"Missing replacement {entry.Key}.");
+            }
+        }
     }
 
     private void Replace(RadixIndex<string, string> index)

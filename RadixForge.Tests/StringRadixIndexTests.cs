@@ -295,11 +295,16 @@ public sealed class StringRadixIndexTests
         using var index = CreateIndex(keyComparison: StringComparison.OrdinalIgnoreCase);
         AddByName(index, standardSigma, finalSigma);
 
-        CollectionAssert.AreEqual(
-            new[] { standardSigma, finalSigma },
-            index.FindExact("Σ").ToArray());
-        Assert.AreEqual(2, index.CountExact("σ"));
-        Assert.AreEqual(2, index.CountExact("ς"));
+        // ICU and Windows NLS can disagree about final sigma. The contract is
+        // equality with the active runtime for each query, including misses.
+        TestRecord[] records = [standardSigma, finalSigma];
+        foreach (var query in new[] { "Σ", "σ", "ς" })
+        {
+            var expected = records.Where(record => string.Equals(record.Name, query, StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            CollectionAssert.AreEqual(expected, index.FindExact(query).ToArray());
+            Assert.AreEqual(expected.Length, index.CountExact(query));
+        }
     }
 
     [TestMethod]
@@ -327,9 +332,11 @@ public sealed class StringRadixIndexTests
         using var index = CreateIndex(keyComparison: StringComparison.OrdinalIgnoreCase);
         index.Add(deseretSmallLongI, record);
 
+        var equal = string.Equals(deseretSmallLongI, deseretCapitalLongI, StringComparison.OrdinalIgnoreCase);
         CollectionAssert.AreEqual(
-            new[] { record },
+            equal ? new[] { record } : Array.Empty<TestRecord>(),
             index.FindExact(deseretCapitalLongI).ToArray());
+        CollectionAssert.AreEqual(new[] { record }, index.FindExact(deseretSmallLongI).ToArray());
     }
 
     [TestMethod]

@@ -11,6 +11,7 @@ internal static class AdaptiveGramIndexBenchmarkValidator
 {
     public static void Run()
     {
+        ValidateTimedWorkloads();
         var values = AdaptiveGramBenchmarkData.CreateValues(10_000);
         using var index = new AdaptiveGramIndex<int>(
             new AdaptiveGramIndexOptions { AutomaticCompactionThreshold = 0 });
@@ -31,6 +32,33 @@ internal static class AdaptiveGramIndexBenchmarkValidator
         Console.WriteLine("Adaptive gram benchmark validation passed.");
     }
 
+    private static void ValidateTimedWorkloads()
+    {
+        var benchmarks = new AdaptiveGramIndexBenchmarks();
+        benchmarks.Setup();
+        try
+        {
+            Check(benchmarks.ScanRare(), benchmarks.AdaptiveRare(), 1);
+            Check(benchmarks.ScanOnePercent(), benchmarks.AdaptiveOnePercent(), 1_000);
+            Check(benchmarks.ScanNinePercent(), benchmarks.AdaptiveNinePercent(), 9_000);
+            Check(benchmarks.ScanBroad(), benchmarks.AdaptiveBroadFallback(), 100_000);
+            Check(benchmarks.ScanTwoCharacter(), benchmarks.AdaptiveTwoCharacterFallback(), 100_000);
+        }
+        finally
+        {
+            benchmarks.Cleanup();
+        }
+
+        static void Check(int scanned, int indexed, int expected)
+        {
+            if (scanned != expected || indexed != expected)
+            {
+                throw new InvalidOperationException(
+                    $"Expected {expected} substring hits, observed {scanned} scanned and {indexed} indexed.");
+            }
+        }
+    }
+
     private static void ValidateQueries(
         AdaptiveGramIndex<int> index,
         IReadOnlyList<string> values,
@@ -43,7 +71,7 @@ internal static class AdaptiveGramIndexBenchmarkValidator
             AdaptiveGramBenchmarkData.TwoCharacterNeedle,
             "record",
             AdaptiveGramBenchmarkData.OnePercentNeedle,
-            AdaptiveGramBenchmarkData.TenPercentNeedle,
+            AdaptiveGramBenchmarkData.NinePercentNeedle,
             "unique-marker",
             "definitely-absent"
         ];

@@ -3,22 +3,43 @@
 RadixForge provides focused exact/prefix/range and literal-substring indexes.
 Neither should be presented as a universally faster collection.
 
-## Measured position
+## Choosing an index for your workload
 
-On the recorded 50,000-key .NET 10 workload:
+Dictionary was fastest for exact hits and used the least memory.
+PrefixLookup was fastest for both prefix sizes. Among the three prefix
+indexes, RadixForge had the lowest median build time and retained the
+least managed memory. It replaced 5,000 keys faster than KTrie. Its
+iterators allocated 568 B for 50 paths and 872 B for 5,000 paths.
+PrefixLookup recorded no allocation for either query.
 
-| Operation | RadixForge | PrefixLookup 0.1.17 | KTrie 3.0.1 |
-|---|---:|---:|---:|
-| Exact count hit | 304.6 ns | 241.7 ns | 389.1 ns |
-| Visit prefix, 50 values | **672.5 ns** | 843.1 ns | 5,437 ns |
-| Visit prefix, 5,000 values | **55.72 µs** | 64.93 µs | 880.05 µs |
-| Build 50,000 | **12.23 ms** | 28.67 ms | 110.65 ms |
-| Retained bytes/value | **171.2 B** | 225.6 B | 925.0 B |
+The following measurements use the same 50,000 string keys and storage
+paths, ordinal matching and a single caller. Exact queries retrieve one
+path. Prefix queries enumerate every match. The comparison omits
+operations with no equivalent. Lower is better.
 
-`Dictionary<string,int>` measured 17.8 ns for exact lookup and remains the
-right exact-only control. See
-[the full benchmark record](../PRODUCTION-BENCHMARKS.md) for environment,
-mutation results, methodology, and caveats.
+| Operation | RadixForge 10.7.0 | PrefixLookup 0.1.17 | KTrie 3.0.1 | .NET Dictionary |
+| --- | ---: | ---: | ---: | ---: |
+| Retrieve one path (ns) | 275.5 | 207.3 | 359.9 | 42.30 |
+| Enumerate 50 paths (µs) | 1.405 | 0.878 | 6.301 | — |
+| Enumerate 5,000 paths (µs) | 116.9 | 69.35 | 929.9 | — |
+| Build 50,000 pairs (ms) | 28.62 | 39.71 | 95.67 | 1.585 |
+| Replace 5,000 keys (ms) | 3.307 | — | 6.012 | 1.140 |
+| Retained bytes per pair | 171.2 | 234.6 | 925.0 | 29.3 |
+
+Listed times are medians of three BenchmarkDotNet run means on .NET 10.0.14
+x64 and Windows 10. Retention estimates exclude the pre-existing strings.
+Short build and replacement iterations make those numbers directional.
+Visitor and count-only APIs serve a different workload and receive no
+cross-library score.
+
+For repeated changes under the same key, the deletion order matters.
+In 10.7.0, direct removal can skip the search for a unique final value.
+Buffered replay handles large groups together. Deleting 16,384 IDs in
+random order using buffered mutation took 18.99 ms versus 272.1 ms in
+10.6.0 and used about 532 KiB more temporary memory for the batch.
+
+Read the [full benchmark record](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/PRODUCTION-BENCHMARKS.md)
+for allocation, variation, the changes since 10.6.0 and reproduction steps.
 
 ## Choose RadixForge when
 
@@ -58,4 +79,4 @@ architecture decision.
 
 Substring performance additionally depends on string length, trigram entropy,
 needle length, candidate density, and pending-overlay size. See the
-[substring benchmark record](../SUBSTRING-INDEX-BENCHMARKS.md).
+[substring benchmark record](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/SUBSTRING-INDEX-BENCHMARKS.md).

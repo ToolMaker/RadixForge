@@ -1,83 +1,78 @@
-# Production substring-index benchmark
+# Ordinal substring measurements for RadixForge 10.7.0
 
-## Decision
+## What was measured
 
-RadixForge 1.1.0 productionizes the managed adaptive trigram design as
-`AdaptiveGramIndex<TItem>`. It uses packed 48-bit UTF-16 trigram keys, sparse
-sorted postings, managed dense bitmaps, exact ordinal verification, a mutable
-overlay, tombstones, compaction, and direct-scan fallback.
+Each implementation counts every matching string in a deterministic
+100,000-row corpus. `AdaptiveGramIndex<int>.CountContaining` uses an index
+built and compacted during setup. The other implementation loops over the
+same strings and counts `value.Contains(needle, StringComparison.Ordinal)`.
+Both methods return one integer. The validator checks the two answers
+against the expected count for every timed query. The measurement
+excludes data generation, index construction and compaction.
 
-The earlier architecture matrix compared Lucene.Net, LIFTI, native and managed
-suffix arrays, FM indexes, bit-sliced signatures, Roaring, Aho-Corasick, and
-multiple trigram layouts. The adaptive managed trigram was selected because it
-gave the best overall balance for mutable literal property search without a
-native or full-text dependency.
+| Ordinal count | Matches | RadixForge (µs) | Direct scan (µs) |
+| --- | ---: | ---: | ---: |
+| Rare literal | 1 | 1.859 | 1,052 |
+| 1% of rows | 1,000 | 24.55 | 843.3 |
+| 9% of rows | 9,000 | 120.5 | 873.3 |
+| Broad literal | 100,000 | 1,136 | 1,135 |
+| Two code units | 100,000 | 805.8 | 658.6 |
 
-## Production query results
+### Variation and allocation
 
-BenchmarkDotNet measured `CountContaining` against a direct loop using
-`string.Contains(needle, StringComparison.Ordinal)`. The corpus contains
-100,000 deterministic strings. The production index was compacted before each
-benchmark. Lower is better.
+| Query | Index range (µs) | Scan range (µs) | Index allocation (B) | Scan allocation (B) |
+| --- | ---: | ---: | ---: | ---: |
+| Rare literal | 1.810–2.061 | 974.6–1,245 | 0 | 0 |
+| 1% of rows | 24.22–29.36 | 782.2–1,371 | 0 | 0 |
+| 9% of rows | 111.7–132.6 | 742.1–1,218 | 0 | 0 |
+| Broad literal | 701.3–1,270 | 726.6–1,388 | 0 | 0 |
+| Two code units | 617.3–1,013 | 607.6–779.1 | 0 | 0 |
 
-| Query | Production adaptive index | Direct scan | Index / scan |
-|---|---:|---:|---:|
-| Rare literal | **4.213 µs** | 953.265 µs | **0.004** |
-| 1% matches | **27.248 µs** | 678.556 µs | **0.04** |
-| 10% matches | **98.831 µs** | 735.549 µs | **0.13** |
-| Two UTF-16 code units | 600.3 µs | **592.2 µs** | 1.01 |
-| Universal/broad gram | 1,133.6 µs | **798.5 µs** | 1.43 |
+All times are in microseconds per count. The first table uses the median
+of three independent BenchmarkDotNet run means. The ranges give the smallest
+and largest run means. Allocations are median managed bytes per count.
+Small values can reflect pooled scratch or amortized measurement overhead.
 
-The rare, 1%, and 10% rows came from the complete ten-method run. The short and
-broad rows were re-recorded after extracting the optimized count-scan path.
-The broad scan row was noisy, but the result still documents an important
-boundary: planning and locking are not free when every string matches quickly.
+## Why the results differ
 
-The count queries had no meaningful steady-state result allocation. Pooled
-scratch can appear as a few amortized bytes during process-level measurements.
-`FindContaining` intentionally allocates its returned snapshot.
+The corpus uses a different literal on every hundredth row. That leaves
+nine rows in each hundred for the separate `ten-percent-token` literal.
+The previous table described that query as 10%. The fixture is unchanged
+and validation now asserts 9,000 matches.
 
-## Environment
+- `record-00054321` matches one row. A rare trigram rules out most rows
+  before the index verifies the full literal.
+- `one-percent-token` and `ten-percent-token` match 1,000 and 9,000 rows.
+  Both require verification against the original strings.
+- Every row contains `record-` and `or`. A query shorter than three UTF-16
+  code units scans. Very dense candidates can also switch to a scan.
+  Under these conditions a direct loop can be faster.
 
-- Windows 10 22H2
-- AMD Ryzen 9 3950X, 16 physical / 32 logical cores
-- .NET SDK 10.0.301
-- .NET runtime 10.0.9, x64 RyuJIT x86-64-v3
-- AVX2 available
-- BenchmarkDotNet 0.15.8
-- one launch, three warmups, eight measured iterations
-
-Timing is not a universal promise. String length, entropy, result cardinality,
-needle position, pending overlay size, CPU, runtime, and GC mode all matter.
+The one-result shortcut added in 10.7.0 applies to existence checks and
+one-result queries. This table counts **all** matches, so those gains do
+not apply here. Snapshots also allocate storage for the returned values.
 
 ## Reproduce
 
-Validate semantics first:
+See the [full release procedure](PRODUCTION-BENCHMARKS.md#reproduce),
+[per-run timings](benchmarks/10.7.0/timings.csv),
+[benchmark source](RadixForge.Benchmarks/AdaptiveGramIndexBenchmarks.cs)
+and [validation](RadixForge.Benchmarks/AdaptiveGramIndexBenchmarkValidator.cs).
+To run only the two count implementations from a Release build, use
+PowerShell from the repository root.
 
 ```powershell
-dotnet run -c Release --project RadixForge.Benchmarks -- --validate-grams
+$bench = 'RadixForge.Benchmarks/bin/Release/net10.0/RadixForge.Benchmarks.dll'
+dotnet $bench --validate-grams
+if ($LASTEXITCODE) { throw 'The count workloads differ.' }
+dotnet $bench --filter '*AdaptiveGramIndexBenchmarks.*'
 ```
 
-Run the full production comparison:
+### Background
 
-```powershell
-dotnet run -c Release --project RadixForge.Benchmarks -- `
-  --filter "*AdaptiveGramIndexBenchmarks*"
-```
-
-## Interpretation
-
-- Selective literals are the target workload and remain hundreds of times
-  faster than scanning in this corpus.
-- Moderate cardinality remains strongly favorable because postings reduce the
-  number of strings sent to runtime verification.
-- One- and two-code-unit needles scan by design; indexing bigrams would
-  substantially increase memory for a workload that has not justified it.
-- Dense candidates switch to scanning. The fallback avoids a worse posting
-  intersection but cannot remove the index's lock and planning overhead.
-- A query planner above RadixForge can bypass this index entirely when it
-  already knows a predicate will match nearly every record.
-
-The benchmark source is
-`RadixForge.Benchmarks/AdaptiveGramIndexBenchmarks.cs`; its independent oracle
-is `AdaptiveGramIndexBenchmarkValidator.cs`.
+RadixForge 1.1.0 introduced the adaptive trigram design. Packed 48-bit
+UTF-16 keys select sparse postings or dense bitmaps. A mutable overlay
+and tombstones preserve pending edits until compaction. The architecture
+study considered suffix arrays, full-text libraries, FM indexes, signatures,
+Roaring, Aho-Corasick and other trigram layouts. Those experiments have
+different query contracts and receive no score in this comparison.

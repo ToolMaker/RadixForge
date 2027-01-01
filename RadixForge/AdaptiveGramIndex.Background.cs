@@ -334,6 +334,7 @@ public sealed partial class AdaptiveGramIndex<TItem>
             else
             {
                 _delta = remaining;
+                _clearDeltaWhenEmpty = false;
                 _tombstones = masked!;
             }
 

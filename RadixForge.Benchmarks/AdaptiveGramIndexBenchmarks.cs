@@ -50,13 +50,13 @@ public class AdaptiveGramIndexBenchmarks
     public int ScanOnePercent() => Scan(AdaptiveGramBenchmarkData.OnePercentNeedle);
 
     [Benchmark]
-    [BenchmarkCategory("TenPercent")]
-    public int AdaptiveTenPercent() =>
-        _index.CountContaining(AdaptiveGramBenchmarkData.TenPercentNeedle);
+    [BenchmarkCategory("NinePercent")]
+    public int AdaptiveNinePercent() =>
+        _index.CountContaining(AdaptiveGramBenchmarkData.NinePercentNeedle);
 
     [Benchmark(Baseline = true)]
-    [BenchmarkCategory("TenPercent")]
-    public int ScanTenPercent() => Scan(AdaptiveGramBenchmarkData.TenPercentNeedle);
+    [BenchmarkCategory("NinePercent")]
+    public int ScanNinePercent() => Scan(AdaptiveGramBenchmarkData.NinePercentNeedle);
 
     [Benchmark]
     [BenchmarkCategory("Broad")]

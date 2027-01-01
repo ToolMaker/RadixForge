@@ -16,8 +16,12 @@ using var index = new RadixIndex<string, Customer>(
 
 Adds and removals update the main adaptive radix tree immediately. Pending
 counts remain zero and `Compact()` returns the default result. Prefer this mode
-unless overlay semantics or explicit mutation batching is useful to your
-owner.
+unless you need a separate buffer for changes.
+
+One key can have many values. Removal takes the first equal occurrence,
+including when distinct objects compare equal. If the frequency cache proves
+that a value is unique and it is last, common equality comparers can avoid
+the search. Other removals can still search or shift the whole value list.
 
 ## Buffered mode
 
@@ -42,6 +46,15 @@ Queries always see the visible combined state. `PendingAdditionCount` and
 the main tree and reports how many additions and removals were applied.
 It walks the removal tree first, then the addition tree. Each walk reuses
 a key buffer and visits values in the original traversal order.
+
+When one key has at least 128 pending removals, compaction identifies the
+matching positions before moving the survivors. Repeated values consume
+one matching occurrence at a time. Consecutive removals can use a single
+range operation. A mixed group can require a temporary frequency table
+and a rented buffer of positions. For a well-distributed equality hash,
+one such replay takes expected O(d + q) work for d stored values and q
+removals at that key. Separate compactions may revisit the same values.
+Keep equality and hash codes stable while values are indexed.
 
 The default automatic threshold is 4,096 pending operations. Set it to zero to
 disable automatic compaction and compact explicitly at a boundary controlled

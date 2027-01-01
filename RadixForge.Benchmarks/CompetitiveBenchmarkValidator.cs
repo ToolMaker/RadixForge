@@ -32,7 +32,15 @@ internal static class CompetitiveBenchmarkValidator
         benchmark.Setup();
 
         AssertEqual(50_000, benchmark.Build_RadixForgeBuffered(), comparison, "build RadixForge buffered");
-        AssertEqual(50_000, benchmark.Build_RadixForgeDirect(), comparison, "build RadixForge direct");
+        try
+        {
+            AssertEqual(50_000, benchmark.Build_RadixForgeDirect(), comparison, "build RadixForge direct");
+        }
+        finally
+        {
+            benchmark.Cleanup();
+        }
+
         AssertEqual(50_000, benchmark.Build_KTrie(), comparison, "build KTrie");
         AssertEqual(50_000, benchmark.Build_PrefixLookup(), comparison, "build PrefixLookup");
         AssertEqual(50_000, benchmark.Build_Dictionary(), comparison, "build dictionary");
@@ -45,6 +53,7 @@ internal static class CompetitiveBenchmarkValidator
         benchmark.Setup();
         try
         {
+            benchmark.ValidateResults();
             var expectedExact = benchmark.Exact_RadixForge();
             AssertEqual(expectedExact, benchmark.Exact_KTrie(), comparison, "exact KTrie");
             AssertEqual(expectedExact, benchmark.Exact_PrefixLookup(), comparison, "exact PrefixLookup");
@@ -99,6 +108,7 @@ internal static class CompetitiveBenchmarkValidator
         try
         {
             AssertEqual(50_000, benchmark.Replace5000_RadixForgeDirect(), StringComparison.Ordinal, "mutation RadixForge direct");
+            benchmark.ValidateDirect();
         }
         finally
         {
@@ -109,6 +119,7 @@ internal static class CompetitiveBenchmarkValidator
         try
         {
             AssertEqual(50_000, benchmark.Replace5000_KTrie(), StringComparison.Ordinal, "mutation KTrie");
+            benchmark.ValidateKTrie();
         }
         finally
         {
@@ -119,6 +130,7 @@ internal static class CompetitiveBenchmarkValidator
         try
         {
             AssertEqual(50_000, benchmark.Replace5000_Dictionary(), StringComparison.Ordinal, "mutation dictionary");
+            benchmark.ValidateDictionary();
         }
         finally
         {

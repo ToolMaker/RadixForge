@@ -295,6 +295,102 @@ public sealed class PostingAndRangeRegressionTests
         }
     }
 
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(1)]
+    [DataRow(4)]
+    [DataRow(63)]
+    [DataRow(64)]
+    [DataRow(192)]
+    [DataRow(255)]
+    [DataRow(256)]
+    [DataRow(512)]
+    public void LongerQueries_OneResultVerifiesTextAndHiddenSlotsBeforeReturning(int match)
+    {
+        using var index = NewIndex();
+        for (var i = 0; i < 513; i++)
+        {
+            // The decoys have every gram, in the wrong order.
+            index.Upsert(i, i == match ? "abcd" : i < 5 || i >= 256 ? "bcd-abc" : "unrelated");
+        }
+
+        index.Compact();
+        Assert.IsTrue(index.AnyContaining("abcd"));
+        CollectionAssert.AreEqual(new[] { match }, index.FindContaining("abcd", 1).ToArray());
+        var visited = new List<int>();
+        Assert.AreEqual(1, index.VisitContaining("abcd", visited.Add, 1));
+        CollectionAssert.AreEqual(new[] { match }, visited);
+
+        Assert.IsFalse(index.Upsert(match, "replaced"));
+        Assert.IsFalse(index.AnyContaining("abcd"));
+        Assert.AreEqual(0, index.VisitContaining("abcd", _ => Assert.Fail(), 1));
+        Assert.IsTrue(index.TryAdd(600, "abcd"));
+        CollectionAssert.AreEqual(new[] { 600 }, index.FindContaining("abcd", 1).ToArray());
+        Assert.IsTrue(index.Remove(600));
+        index.Compact();
+        Assert.IsFalse(index.AnyContaining("abcd"));
+        Assert.ThrowsExactly<OperationCanceledException>(() => index.AnyContaining("abcd", new CancellationToken(true)));
+    }
+
+    [TestMethod]
+    public void LongerQueries_DenseProbeSkipsHiddenWordsAndHonorsLimits()
+    {
+        using var index = NewIndex();
+        index.UpsertRange(Enumerable.Range(0, 1025).Select(i => (i, "aaaa")));
+        index.Compact();
+        for (var i = 0; i < 192; i++)
+        {
+            Assert.IsTrue(index.Remove(i));
+        }
+
+        var first = index.FindContaining("aaaa", 1).Single();
+        Assert.IsGreaterThanOrEqualTo(192, first);
+        var observed = new List<int>();
+        Assert.AreEqual(1, index.VisitContaining("aaaa", observed.Add, 1));
+        CollectionAssert.AreEqual(new[] { first }, observed);
+        Assert.AreEqual(833, index.CountContaining("aaaa"));
+        Assert.HasCount(5, index.FindContaining("aaaa", 5));
+        Assert.IsFalse(index.AnyContaining("aaaaa"));
+    }
+
+    [TestMethod]
+    [DataRow(255)]
+    [DataRow(256)]
+    [DataRow(4095)]
+    public async Task Overlay_DrainAndRefillKeepHiddenCommittedRowsAndLiveEdits(int count)
+    {
+        using var index = NewIndex();
+        index.Upsert(0, "original");
+        index.Upsert(-1, "retained");
+        index.Compact();
+        for (var pass = 0; pass < 2; pass++)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                index.Upsert(i, "pending");
+            }
+
+            for (var i = 0; i < count; i++)
+            {
+                Assert.IsTrue(index.Remove(i));
+                Assert.IsFalse(index.Remove(i));
+            }
+
+            Assert.AreEqual(0, index.PendingAdditionCount);
+            Assert.IsFalse(index.AnyContaining("original"));
+            Assert.IsFalse(index.AnyContaining("pending"));
+            Check(index, "retained", [-1]);
+            Assert.ThrowsExactly<OperationCanceledException>(() => index.CountContaining("absent", new CancellationToken(true)));
+            Assert.IsTrue(index.TryAdd(42, "restored"));
+            Check(index, "restored", [42]);
+            await index.CompactAsync();
+            Check(index, "restored", [42]);
+            index.Clear();
+            index.Upsert(-1, "retained");
+            index.Compact();
+        }
+    }
+
     private static AdaptiveGramIndex<int> NewIndex() =>
         new(new AdaptiveGramIndexOptions { AutomaticCompactionThreshold = 0 });
 

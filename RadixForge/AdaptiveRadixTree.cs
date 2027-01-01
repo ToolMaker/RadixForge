@@ -15,6 +15,7 @@ namespace RadixForge;
 /// </summary>
 internal sealed class AdaptiveRadixTree<TItem>
 {
+    private const int BatchRemovalThreshold = 128;
     private readonly IComparer<TItem>? _itemComparer;
     private readonly IEqualityComparer<TItem> _itemEqualityComparer;
     private readonly Node _root;
@@ -277,7 +278,22 @@ internal sealed class AdaptiveRadixTree<TItem>
             return false;
         }
 
-        DecrementAncestors(node);
+        FinishRemoval(node, 1);
+        return true;
+    }
+
+    private void FinishRemoval(Node node, int count)
+    {
+        for (var current = node; current is not null; current = current.Parent)
+        {
+            current.SubtreeValueCount -= count;
+        }
+
+        if (node.ValueCount != 0)
+        {
+            return;
+        }
+
         while (!ReferenceEquals(node, _root))
         {
             var parent = node.Parent!;
@@ -295,8 +311,6 @@ internal sealed class AdaptiveRadixTree<TItem>
 
             node = parent;
         }
-
-        return true;
     }
 
     // Replay under the owner's exclusive lock. The source is unchanged until
@@ -341,10 +355,7 @@ internal sealed class AdaptiveRadixTree<TItem>
                 }
                 else if (node.ListValues is { } values)
                 {
-                    foreach (var item in values)
-                    {
-                        applied += target.ApplyEntry(key, item, remove);
-                    }
+                    applied += target.ApplyValues(key, values, remove);
                 }
 
                 node.PushChildrenDescending(
@@ -372,6 +383,29 @@ internal sealed class AdaptiveRadixTree<TItem>
 
         Add(key, item);
         return 1;
+    }
+
+    private int ApplyValues(ReadOnlySpan<byte> key, List<TItem> values, bool remove)
+    {
+        if (remove && values.Count >= BatchRemovalThreshold
+            && FindExactNode(key) is { ListValues: not null } terminal)
+        {
+            var removed = terminal.RemoveValues(values, _itemEqualityComparer);
+            if (removed > 0)
+            {
+                FinishRemoval(terminal, removed);
+            }
+
+            return removed;
+        }
+
+        var applied = 0;
+        foreach (var item in values)
+        {
+            applied += ApplyEntry(key, item, remove);
+        }
+
+        return applied;
     }
 
     public int VisitMatching(ReadOnlySpan<byte> key, bool includeDescendants, ValueSink sink)
@@ -687,14 +721,6 @@ internal sealed class AdaptiveRadixTree<TItem>
         first.CopyTo(result);
         second.CopyTo(result.AsSpan(first.Length));
         return result;
-    }
-
-    private static void DecrementAncestors(Node node)
-    {
-        for (var current = node; current is not null; current = current.Parent)
-        {
-            current.SubtreeValueCount--;
-        }
     }
 
     private Node? FindExactNode(ReadOnlySpan<byte> key)
@@ -1105,41 +1131,200 @@ internal sealed class AdaptiveRadixTree<TItem>
                 return true;
             }
 
-            if (_values is null
-                || (_valueCounts is not null && _valueCounts.GetCount(value) == 0))
+            if (_values is null)
             {
                 return false;
             }
 
-            for (var index = 0; index < _values.Count; index++)
+            var index = FindRemovalIndex(_values, value, equalityComparer);
+            if (index < 0 || (_valueCounts is not null && !_valueCounts.TryTake(value)))
             {
-                if (!equalityComparer.Equals(_values[index], value))
-                {
-                    continue;
-                }
-
-                if (_valueCounts is not null && !_valueCounts.TryTake(value))
-                {
-                    return false;
-                }
-
-                _values.RemoveAt(index);
-                if (_values.Count == 1)
-                {
-                    _singleValue = _values[0];
-                    _hasSingleValue = true;
-                    _values = null;
-                    _valueCounts = null;
-                }
-                else if (_values.Count < ValueCountCacheThreshold / 2)
-                {
-                    _valueCounts = null;
-                }
-
-                return true;
+                return false;
             }
 
-            return false;
+            _values.RemoveAt(index);
+            DemoteValues();
+            return true;
+        }
+
+        private int FindRemovalIndex(List<TItem> values, TItem value, IEqualityComparer<TItem> equalityComparer)
+        {
+            var useListEquality = values.Count >= 2 * ValueCountCacheThreshold
+                && (ReferenceEquals(equalityComparer, EqualityComparer<TItem>.Default)
+                    || ReferenceEquals(equalityComparer, StringComparer.Ordinal));
+            if (useListEquality && equalityComparer.Equals(values[0], value))
+            {
+                return 0;
+            }
+
+            var occurrences = _valueCounts?.GetCount(value);
+            if (occurrences == 0)
+            {
+                return -1;
+            }
+
+            if (useListEquality)
+            {
+                // Removing a duplicate must still take the first equivalent instance.
+                return occurrences == 1 && equalityComparer.Equals(values[^1], value)
+                    ? values.Count - 1
+                    : values.IndexOf(value);
+            }
+
+            for (var i = 0; i < values.Count; i++)
+            {
+                if (equalityComparer.Equals(values[i], value))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        // Plan the removals before moving any values. A throwing user comparer
+        // must never leave a half-filtered list, or consume the replay source.
+        public int RemoveValues(List<TItem> removals, IEqualityComparer<TItem> equalityComparer)
+        {
+            var values = _values!;
+            var slots = ArrayPool<int>.Shared.Rent(Math.Min(values.Count, removals.Count));
+            try
+            {
+                var count = SelectRemovals(values, removals, equalityComparer, slots);
+                if (count == 0)
+                {
+                    return 0;
+                }
+
+                var selected = slots.AsSpan(0, count);
+                UpdateValueCounts(values, selected);
+                if (selected[^1] - selected[0] + 1 == count)
+                {
+                    values.RemoveRange(selected[0], count);
+                }
+                else
+                {
+                    // Each remaining value moves at most once, in its original order.
+                    var write = selected[0];
+                    var next = 1;
+                    for (var read = write + 1; read < values.Count; read++)
+                    {
+                        if (next < count && read == selected[next])
+                        {
+                            next++;
+                        }
+                        else
+                        {
+                            values[write++] = values[read];
+                        }
+                    }
+
+                    values.RemoveRange(write, count);
+                }
+
+                DemoteValues();
+                return count;
+            }
+            finally
+            {
+                ArrayPool<int>.Shared.Return(slots);
+            }
+        }
+
+        private int SelectRemovals(
+            List<TItem> values, List<TItem> removals, IEqualityComparer<TItem> equalityComparer, Span<int> slots)
+        {
+            // A drain in insertion order needs neither a frequency table nor
+            // a scan of a potentially very large untouched suffix.
+            var prefix = 0;
+            while (prefix < removals.Count && prefix < values.Count
+                && equalityComparer.Equals(values[prefix], removals[prefix]))
+            {
+                slots[prefix] = prefix;
+                prefix++;
+            }
+
+            if (prefix == removals.Count || prefix == values.Count)
+            {
+                return prefix;
+            }
+
+            // A reverse drain must not select a later duplicate. Only take
+            // this shortcut if the existing cache proves each item unique.
+            if (prefix == 0 && removals.Count <= values.Count && _valueCounts is not null)
+            {
+                var tail = 0;
+                while (tail < removals.Count
+                    && equalityComparer.Equals(values[values.Count - 1 - tail], removals[tail])
+                    && _valueCounts.GetCount(removals[tail]) == 1)
+                {
+                    slots[removals.Count - 1 - tail] = values.Count - 1 - tail;
+                    tail++;
+                }
+
+                if (tail == removals.Count)
+                {
+                    return tail;
+                }
+            }
+
+            var pending = new RadixValueMultiset<TItem>(equalityComparer, removals.Count - prefix);
+            for (var i = prefix; i < removals.Count; i++)
+            {
+                pending.Add(removals[i]);
+            }
+
+            // Each tombstone consumes the first still-unclaimed equal instance.
+            var count = prefix;
+            for (var i = prefix; i < values.Count && count < removals.Count; i++)
+            {
+                if (pending.TryTake(values[i]))
+                {
+                    slots[count++] = i;
+                }
+            }
+
+            return count;
+        }
+
+        private void UpdateValueCounts(List<TItem> values, ReadOnlySpan<int> selected)
+        {
+            if (_valueCounts is null || values.Count - selected.Length < ValueCountCacheThreshold / 2)
+            {
+                return;
+            }
+
+            try
+            {
+                foreach (var slot in selected)
+                {
+                    if (!_valueCounts.TryTake(values[slot]))
+                    {
+                        throw new InvalidOperationException("The terminal's value counts do not match its contents.");
+                    }
+                }
+            }
+            catch
+            {
+                // The list is still intact. Fall back to counting it directly.
+                _valueCounts = null;
+                throw;
+            }
+        }
+
+        private void DemoteValues()
+        {
+            if (_values!.Count < ValueCountCacheThreshold / 2)
+            {
+                _valueCounts = null;
+            }
+
+            if (_values.Count <= 1)
+            {
+                _hasSingleValue = _values.Count == 1;
+                _singleValue = _hasSingleValue ? _values[0] : default;
+                _values = null;
+            }
         }
 
         public void VisitValues(ValueSink sink)

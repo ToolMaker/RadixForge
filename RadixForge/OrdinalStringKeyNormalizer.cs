@@ -12,6 +12,14 @@ namespace RadixForge;
 
 internal static class OrdinalStringKeyNormalizer
 {
+    // Shared across all indexes. Only the non-ASCII, non-surrogate path
+    // needs the table. Its size is independent of the keys and scripts used.
+    private static class BmpFolds
+    {
+        internal const int Capacity = 4096;
+        internal static readonly int[] Entries = new int[Capacity];
+    }
+
     public static void NormalizeInto(ReadOnlySpan<char> source, Span<char> destination)
     {
         if (destination.Length < source.Length)
@@ -30,6 +38,13 @@ internal static class OrdinalStringKeyNormalizer
                 continue;
             }
 
+            if (!char.IsSurrogate(source[offset]))
+            {
+                destination[offset] = FoldBmpUnit(source[offset]);
+                offset++;
+                continue;
+            }
+
             if (Rune.DecodeFromUtf16(source[offset..], out var value, out var consumed) != OperationStatus.Done)
             {
                 // Preserve an unpaired surrogate exactly as the ordinal codec does.
@@ -41,6 +56,23 @@ internal static class OrdinalStringKeyNormalizer
             FoldOrdinalIgnoreCase(value).EncodeToUtf16(destination[offset..]);
             offset += consumed;
         }
+    }
+
+    private static char FoldBmpUnit(char value)
+    {
+        // Publish the original and folded code units in one atomic word.
+        // A collision or a concurrent replacement can only cause a cache miss.
+        // The initial zero word never matches because ASCII is handled above.
+        ref var entry = ref BmpFolds.Entries[value & (BmpFolds.Capacity - 1)];
+        var pair = Volatile.Read(ref entry);
+        if (pair >>> 16 == value)
+        {
+            return (char)(pair & 0xffff);
+        }
+
+        var folded = FoldOrdinalIgnoreCase(new Rune(value)).Value;
+        Volatile.Write(ref entry, (value << 16) | folded);
+        return (char)folded;
     }
 
     private static bool AreOrdinalIgnoreCaseEquivalent(Rune left, Rune right)

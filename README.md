@@ -4,8 +4,8 @@
 
 [RadixForge](https://github.com/ToolMaker/RadixForge) was originally developed by Ernie Gunning.
 
-**Before installing RadixForge 10.6.0**, read the
-[RadixForge Source-Available License 2.5](https://github.com/ToolMaker/RadixForge/blob/v10.6.0/LICENSE.txt).
+**Before installing RadixForge 10.7.0**, read the
+[RadixForge Source-Available License 2.5](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/LICENSE.txt).
 
 **Compiled binaries.** Section 3A prohibits reverse engineering,
 decompiling or disassembling compiled RadixForge binaries, including
@@ -24,7 +24,7 @@ website. A footer works. Give credit in each public package or marketplace
 listing you control. If the offering uses another product owned by Ernie
 Gunning that incorporates RadixForge, a visible credit for that product
 also satisfies the RadixForge branding requirement in the same location.
-See the [placement guide](https://github.com/ToolMaker/RadixForge/blob/v10.6.0/docs/attribution.md#where-to-display-it).
+See the [placement guide](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/attribution.md#where-to-display-it).
 
 Required written credits in repository READMEs, distributions and
 documentation still name RadixForge and Ernie Gunning. Preserve the
@@ -116,21 +116,21 @@ descriptions.Upsert(101, "Updated searchable text");
 descriptions.Remove(102);
 ```
 
-RadixForge 10.6.0 targets .NET 10 (`net10.0`). The major version
+RadixForge 10.7.0 targets .NET 10 (`net10.0`). The major version
 matches the .NET target. The public API is unchanged from 1.2.0.
 
 ```powershell
-dotnet add package RadixForge --version 10.6.0
+dotnet add package RadixForge --version 10.7.0
 ```
 
 ## Credit on public forks and offerings
 
-Where [section 4A](https://github.com/ToolMaker/RadixForge/blob/v10.6.0/LICENSE.txt) requires branding, you can use either line.
+Where [section 4A](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/LICENSE.txt) requires branding, you can use either line.
 
 - Powered by [RadixForge](https://github.com/ToolMaker/RadixForge)
 - Powered by [RadixForge](https://github.com/ToolMaker/RadixForge), originally developed by Ernie Gunning.
 
-An offering using a [qualifying product](https://github.com/ToolMaker/RadixForge/blob/v10.6.0/docs/attribution.md#one-credit-for-a-qualifying-product)
+An offering using a [qualifying product](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/attribution.md#one-credit-for-a-qualifying-product)
 can use that product's credit in the same place without a fee or written
 exemption. For example, an offering using InterfaceDB with its RadixForge
 integration can display “Powered by [InterfaceDB](https://github.com/ToolMaker/InterfaceDB)”.
@@ -138,7 +138,7 @@ A separately offered RadixForge fork still needs its own credit.
 
 For a graphical desktop or mobile offering with no public website,
 a readily accessible About or Credits screen is sufficient. Link to the
-project where possible. See the [examples](https://github.com/ToolMaker/RadixForge/blob/v10.6.0/docs/attribution.md#examples)
+project where possible. See the [examples](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/attribution.md#examples)
 for the written notices that stay with the software.
 
 ## Using RadixForge in the cloud
@@ -162,19 +162,19 @@ Start with the guide that matches what you are building:
 
 | Perspective | Guide |
 |---|---|
-| New user | [Installation, first index, and core concepts](docs/getting-started.md) |
-| Application developer | [String prefixes, autocomplete, commands, and routes](docs/string-search.md) |
-| Literal text-search developer | [Ordinal contains and substring indexing](docs/substring-search.md) |
-| Database or domain developer | [Mutable multi-value secondary indexes](docs/secondary-indexes.md) |
-| Systems developer | [Integer partitions, bytes, and binary key spaces](docs/numeric-and-binary-keys.md) |
-| Query/index developer | [Ordered range counts, snapshots, and visitors](docs/range-search.md) |
-| Library integrator | [Custom codecs for domain-specific keys](docs/custom-codecs.md) |
-| State owner | [Direct/buffered mutation, compaction, and lifetime](docs/mutation-and-lifecycle.md) |
-| Concurrent or low-allocation caller | [Snapshots, visitors, lazy enumeration, and locks](docs/concurrency-and-query-shapes.md) |
-| Performance engineer | [Choosing RadixForge and interpreting the benchmarks](docs/performance-and-selection.md) |
-| API user | [Public API cheat sheet](docs/api-cheat-sheet.md) |
+| New user | [Installation, first index, and core concepts](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/getting-started.md) |
+| Application developer | [String prefixes, autocomplete, commands, and routes](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/string-search.md) |
+| Literal text-search developer | [Ordinal contains and substring indexing](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/substring-search.md) |
+| Database or domain developer | [Mutable multi-value secondary indexes](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/secondary-indexes.md) |
+| Systems developer | [Integer partitions, bytes, and binary key spaces](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/numeric-and-binary-keys.md) |
+| Query/index developer | [Ordered range counts, snapshots, and visitors](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/range-search.md) |
+| Library integrator | [Custom codecs for domain-specific keys](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/custom-codecs.md) |
+| State owner | [Direct/buffered mutation, compaction, and lifetime](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/mutation-and-lifecycle.md) |
+| Concurrent or low-allocation caller | [Snapshots, visitors, lazy enumeration, and locks](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/concurrency-and-query-shapes.md) |
+| Performance engineer | [Choosing RadixForge and interpreting the benchmarks](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/performance-and-selection.md) |
+| API user | [Public API cheat sheet](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/api-cheat-sheet.md) |
 
-The [documentation index](docs/README.md) also provides a task-oriented route
+The [documentation index](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/README.md) also provides a task-oriented route
 through all examples.
 
 ## Why use it?
@@ -209,60 +209,102 @@ Choose a different structure when:
 
 ## Measured performance
 
-### Radix exact and prefix index
+### Equal work across libraries
 
-The following results use 50,000 distinct ordinal string keys with one `int`
-per key on .NET 10.0.9. They compare the production `RadixIndex` API with the
-pinned NuGet packages PrefixLookup 0.1.17 and KTrie 3.0.1. Lower is better.
+Each library indexed the same 50,000 ordinal string keys and storage paths.
+An exact hit retrieves one path. A prefix query enumerates every matching
+path. Before timing, the validator checked every exact value and the full
+contents of each of 101 prefix queries, including multiplicity. No adapter
+filtered its output.
 
-| Operation | Production radix | PrefixLookup | KTrie |
-|---|---:|---:|---:|
-| Exact count hit | 304.6 ns | 241.7 ns | 389.1 ns |
-| Visit prefix, 50 values | **672.5 ns** | 843.1 ns | 5,437 ns |
-| Visit prefix, 5,000 values | **55.72 µs** | 64.93 µs | 880.05 µs |
-| Build 50,000 values | **12.23 ms** | 28.67 ms | 110.65 ms |
-| Build allocation | **9.0 MB** | 16.73 MB | 47.08 MB |
-| Retained memory per value | **171.2 B** | 225.6 B | 925.0 B |
-| Replace 5,000 values | **2.91 ms** | no removal API tested | 20.09 ms |
-| Replacement allocation | **1.21 MB** | n/a | 10.07 MB |
+| Operation | RadixForge 10.7.0 | PrefixLookup 0.1.17 | KTrie 3.0.1 | .NET Dictionary |
+| --- | ---: | ---: | ---: | ---: |
+| Retrieve one path (ns) | 275.5 | 207.3 | 359.9 | 42.30 |
+| Enumerate 50 paths (µs) | 1.405 | 0.878 | 6.301 | — |
+| Enumerate 5,000 paths (µs) | 116.9 | 69.35 | 929.9 | — |
+| Build 50,000 pairs (ms) | 28.62 | 39.71 | 95.67 | 1.585 |
+| Replace 5,000 keys (ms) | 3.307 | — | 6.012 | 1.140 |
+| Retained bytes per pair | 171.2 | 234.6 | 925.0 | 29.3 |
 
-The radix visitor allocated no managed memory in either measured prefix
-workload. PrefixLookup remains about 21% faster for this exact one-value hit;
-`Dictionary<string,int>` measured 17.8 ns and remains the correct exact-only
-control. The production feature layers also make the radix slower than the
-minimal architecture prototype, which is why both sets of numbers remain in
-the repository.
+A dash means there is no comparable operation. Dictionary has no native
+prefix query. PrefixLookup 0.1.17 has no equivalent removal operation.
+This comparison excludes count-only methods, visitor callbacks and
+pre-encoded keys. The integer prototype also stays out because one adapter
+returned extra default values on that fixture.
 
-### Adaptive ordinal substring index
+Dictionary was fastest for exact hits and used the least memory.
+PrefixLookup was fastest for both prefix sizes. Among the three prefix
+indexes, RadixForge had the lowest median build time and retained the
+least managed memory. It replaced 5,000 keys faster than KTrie. Its
+iterators allocated 568 B for 50 paths and 872 B for 5,000 paths.
+PrefixLookup recorded no allocation for either query.
 
-On a separate 100,000-string .NET 10.0.9 workload, the production
-`CountContaining` path measured:
+### Ordinal substring counts
 
-| Query shape | Adaptive grams | Direct ordinal scan | Relative time |
-|---|---:|---:|---:|
-| Rare literal | **4.21 µs** | 953.27 µs | **0.4%** |
-| 1% matches | **27.25 µs** | 678.56 µs | **4.0%** |
-| 10% matches | **98.83 µs** | 735.55 µs | **13%** |
-| Two UTF-16 code units | 600.3 µs | **592.2 µs** | 101% |
+Each query counts matches in the same 100,000 strings. The index is already
+built. The scan uses `string.Contains` with `StringComparison.Ordinal`.
 
-These measurements describe the 1.1.0 release. The current implementation
-uses the posting directly for a three-code-unit needle. Longer needles can
-fall back to a scan when the candidate set is dense. All searches preserve
-`StringComparison.Ordinal` semantics.
-See [the complete substring benchmark record](SUBSTRING-INDEX-BENCHMARKS.md).
+| Ordinal count | Matches | RadixForge (µs) | Direct scan (µs) |
+| --- | ---: | ---: | ---: |
+| Rare literal | 1 | 1.859 | 1,052 |
+| 1% of rows | 1,000 | 24.55 | 843.3 |
+| 9% of rows | 9,000 | 120.5 | 873.3 |
+| Broad literal | 100,000 | 1,136 | 1,135 |
+| Two code units | 100,000 | 805.8 | 658.6 |
 
-These measurements are not universal promises. Key distribution, result size,
-codec cost, value multiplicity, mutation pattern, CPU, runtime, and query API
-all matter. See [PRODUCTION-BENCHMARKS.md](PRODUCTION-BENCHMARKS.md) for the
-methodology and reproduction commands.
+Short needles and matches spread across most records can favor scanning.
+The 9% query matches exactly 9,000 strings. The previous report labelled
+this same query 10%.
 
-Ordered range queries are part of the production API; see
-[the range guide](docs/range-search.md). The supporting architecture research
-is documented in [RANGE-INDEX-POC.md](RANGE-INDEX-POC.md), and the
-production-shaped InterfaceDB selection work is in
-[INTERFACEDB-RANGE-MANAGER-POC.md](INTERFACEDB-RANGE-MANAGER-POC.md).
-The contains-index architecture and package benchmark are documented in
-[SUBSTRING-INDEX-BENCHMARKS.md](SUBSTRING-INDEX-BENCHMARKS.md).
+### Changes since 10.6.0
+
+These measurements compare the same RadixForge operations in both versions.
+The removal workload starts with 16,384 different string IDs under one key.
+Each drain includes all automatic replay work. The dense substring tests use
+262,145 strings. They measure one-result searches and a missing trigram
+after 4,095 pending additions have been removed. The key-hit tests rotate
+through 16,384 keys with ordinal case-insensitive matching. B denotes
+managed bytes allocated per measured operation.
+
+| Workload | 10.6.0 | 10.7.0 | Time change | Previous B | Current B |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Direct, newest first (ms) | 431.0 | 9.699 | -97.7% | 0 | 0 |
+| Direct, oldest first (ms) | 35.03 | 32.88 | -6.1% | 0 | 0 |
+| Direct, random order (ms) | 261.7 | 222.8 | -14.9% | 0 | 0 |
+| Buffered, newest first (ms) | 467.2 | 19.52 | -95.8% | 2,069,016 | 2,068,736 |
+| Buffered, oldest first (ms) | 40.76 | 15.46 | -62.1% | 2,069,016 | 2,068,736 |
+| Buffered, random order (ms) | 272.1 | 18.99 | -93.0% | 2,069,016 | 2,613,888 |
+| Replace one random ID (µs) | 47.90 | 37.14 | -22.5% | 0 | 0 |
+| Match at the start (ns) | 6,262 | 83.52 | -98.7% | 1 | 0 |
+| Match at the end (µs) | 5.636 | 5.579 | -1.0% | 1 | 0 |
+| Candidates but no match (ms) | 1.875 | 1.930 | +3.0% | 128 | 0 |
+| Missing gram after drain (ns) | 2,877 | 14.03 | -99.5% | 0 | 0 |
+| ASCII key hit (ns) | 180.2 | 188.9 | +4.9% | 0 | 0 |
+| Multilingual key hit (ns) | 354.6 | 185.9 | -47.6% | 0 | 0 |
+
+A buffered drain in random order used about 532 KiB more temporary
+memory for the 16,384-ID batch. Direct removal can still shift many
+values. Early hits and missing trigrams after a drain saw the biggest
+time reductions. The median time increased for ASCII hits and for a
+substring with candidates but no match. The run ranges overlap for
+both, so neither is a demonstrated improvement.
+
+### How to read the numbers
+
+Lower is better. Times are medians of the mean times from three independent
+BenchmarkDotNet passes on a Windows 10 workstation with a Ryzen 9 3950X
+and .NET 10.0.14. Each operation ran on a single client. Build, replacement
+and removal batches have short iterations and are directional. Retained
+bytes estimate the extra live managed memory with the input already held.
+Results depend on the key distribution, result count and query API.
+
+See the [methods, allocation costs and variation](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/PRODUCTION-BENCHMARKS.md),
+[per-run data](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/benchmarks/10.7.0/timings.csv),
+[retained-memory samples](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/benchmarks/10.7.0/retained.csv) and
+[substring measurements](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/SUBSTRING-INDEX-BENCHMARKS.md).
+The [range guide](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/range-search.md) covers ordered queries. Additional
+research covers [range layouts](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/RANGE-INDEX-POC.md) and
+[range management](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/INTERFACEDB-RANGE-MANAGER-POC.md).
 
 ## Architecture
 
@@ -314,7 +356,7 @@ Upserts and tombstones are immediately visible. Compaction chooses between
 patching affected postings and rebuilding the segment. The default is
 synchronous. Set `AdaptiveGramIndexOptions.CompactInBackground` to enable
 automatic background work or call `await index.CompactAsync()` explicitly.
-See [background compaction](docs/substring-search.md#background-compaction)
+See [background compaction](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/substring-search.md#background-compaction)
 for write limits, failure handling and memory requirements.
 
 ## Built-in key codecs
@@ -361,9 +403,12 @@ UTF-8 is not the default because strict UTF-8 cannot represent unpaired
 surrogates and its scalar ordering differs from UTF-16 ordinal ordering around
 the BMP/supplementary boundary.
 
-`Utf16OrdinalIgnoreCase` uses the runtime-compatible ordinal equivalence model,
-including Greek sigma and supplementary-plane case pairs. It is not
-culture-sensitive search.
+`Utf16OrdinalIgnoreCase` follows the active runtime's ordinal comparison.
+Case equivalence for final sigma and supplementary-plane letters can differ
+between .NET globalization modes. A 16 KiB table
+shared by the indexes remembers verified non-ASCII character mappings.
+It retains no keys. Collisions trigger a fresh comparison. Supplementary
+pairs and unpaired surrogates bypass the table.
 
 ## Custom key types
 
@@ -495,7 +540,7 @@ One `ReaderWriterLockSlim` protects each index.
 
 - Counts, snapshots, visitors, and lazy queries take a read lock.
 - Mutations take a write lock. The substring index allows readers during
-  [compaction](docs/substring-search.md#concurrency-and-lifetime) and takes
+  [compaction](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/substring-search.md#concurrency-and-lifetime) and takes
   the write lock to publish the replacement.
 - The caller is responsible for the thread safety of returned values.
 - Codecs and comparers must be safe for the calling pattern.
@@ -513,7 +558,7 @@ The release gate covers the following areas.
 - full .NET 10 analyzers with warnings treated as errors;
 - tracked public API, XML documentation, deterministic builds, symbols, and
   package validation;
-- same-process BenchmarkDotNet comparisons and fresh-process retained-memory
+- isolated BenchmarkDotNet comparisons and fresh-process retained-memory
   probes;
 - local package inspection and clean-consumer smoke testing.
 
@@ -521,9 +566,9 @@ Source and CI are hosted in the public
 [ToolMaker/RadixForge](https://github.com/ToolMaker/RadixForge) repository.
 For a local change, run `./eng/Test-Changed.ps1` in PowerShell 7.4 or later.
 Add `-Watch` to rerun affected tests after each save. See the
-[testing guide](https://github.com/ToolMaker/RadixForge/blob/main/CONTRIBUTING.md).
+[testing guide](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/CONTRIBUTING.md).
 CI runs affected tests on pull requests and pushes to `main`. A matching GitHub release
 starts validation, a separate library-only package build and a protected
 NuGet.org publishing job. Only the validated package and matching symbols
 can pass the final file checks. See the
-[release checklist](https://github.com/ToolMaker/RadixForge/blob/main/RELEASE-CHECKLIST.md).
+[release checklist](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/RELEASE-CHECKLIST.md).

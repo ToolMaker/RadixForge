@@ -13,6 +13,37 @@ namespace RadixForge.Tests;
 public sealed class RadixIndexStressTests
 {
     [TestMethod]
+    public void OrdinalIgnoreCase_ParallelMixedKeysMatchRuntimeWithoutSharingInputBuffers()
+    {
+        var codec = RadixKeyCodecs.Utf16OrdinalIgnoreCase;
+        // The last three strings deliberately compete for the same cache slot.
+        string[] keys = ["Été", "Δοκιμή", "東京", "ßſİı", "A\0éB", "σςΣ", "𐐨A𐐀", "ø\ud800ñ\udc00",
+            "\u00e9\u10e9\u20e9", "\ufe79\uf0e9\u00e9", "\u10e9\u00e9"];
+        Parallel.For(0, 64, iteration =>
+        {
+            Span<byte> encoded = stackalloc byte[64];
+            for (var j = 0; j < keys.Length; j++)
+            {
+                var key = keys[(iteration + j) % keys.Length];
+                var length = codec.Encode(key, encoded);
+                Assert.AreEqual(2 * key.Length, length);
+                for (var offset = 0; offset < key.Length;)
+                {
+                    var pair = char.IsSurrogatePair(key, offset);
+                    var part = key.Substring(offset, pair ? 2 : 1);
+                    var upper = part.ToUpperInvariant();
+                    var expected = string.Equals(part, upper, StringComparison.OrdinalIgnoreCase) ? upper : part;
+                    foreach (var unit in expected)
+                    {
+                        Assert.AreEqual(unit, (char)((encoded[2 * offset] << 8) | encoded[2 * offset + 1]));
+                        offset++;
+                    }
+                }
+            }
+        });
+    }
+
+    [TestMethod]
     [Timeout(30_000, CooperativeCancellation = true)]
     public void RandomizedOperations_MatchReferenceModel()
     {
@@ -414,7 +445,11 @@ public sealed class RadixIndexStressTests
     public void IgnoreCaseEncoding_PreservesMixedUtf16AndRespectsDestinationSlice()
     {
         const string key = "early\0\u03c2\ud801\udc28-a\ud800-B\udfff" + "late/END";
-        const string expected = "EARLY\0\u03a3\ud801\udc00-A\ud800-B\udfff" + "LATE/END";
+        var sigma = string.Equals("ς", "Σ", StringComparison.OrdinalIgnoreCase) ? "Σ" : "ς";
+        var deseret = string.Equals("\U00010428", "\U00010400", StringComparison.OrdinalIgnoreCase)
+            ? "\U00010400"
+            : "\U00010428";
+        var expected = "EARLY\0" + sigma + deseret + "-A\ud800-B\udfffLATE/END";
         var codec = RadixKeyCodecs.Utf16OrdinalIgnoreCase;
         var length = codec.GetEncodedLength(key);
         var bytes = Enumerable.Repeat((byte)0xcc, length + 2).ToArray();

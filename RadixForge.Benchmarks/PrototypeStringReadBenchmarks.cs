@@ -101,6 +101,72 @@ public class PrototypeStringReadBenchmarks
         _radixForge.Dispose();
     }
 
+    // Used by --validate-prototypes only, outside the timed operations.
+    // PrefixLookup's structural Count cannot verify its inserted key count.
+    internal void ValidateProductionResults()
+    {
+        foreach (var (key, expected) in _dictionary)
+        {
+            if (_prefixLookup[key] != expected || !_kTrie.TryGetValue(key, out var value)
+                || value != expected || !_radixForge.FindExact(key).SequenceEqual([expected]))
+            {
+                throw new InvalidOperationException($"Exact lookup differs for {key}.");
+            }
+        }
+
+        var narrowZeros = 0;
+        var broadZeros = 0;
+        foreach (var prefix in _selectivePrefixStrings.Append(_broadPrefixString))
+        {
+            var expected = _dictionary.Where(entry => entry.Key.StartsWith(prefix, StringComparison.Ordinal))
+                .Select(entry => entry.Value).Order().ToArray();
+            var visited = new List<int>();
+            _radixForge.VisitByPrefix(prefix, visited.Add);
+            if (expected.Length != (prefix == _broadPrefixString ? 5000 : 50))
+            {
+                throw new InvalidOperationException($"Unexpected cardinality for {prefix}: {expected.Length}.");
+            }
+
+            Check("RadixForge visitor", visited);
+            Check("RadixForge iterator", _radixForge.EnumerateByPrefix(prefix));
+            var prefixIds = new List<int>();
+            foreach (var id in _prefixLookup.SearchValues(prefix))
+            {
+                prefixIds.Add(id);
+            }
+
+            var zeros = prefixIds.Count(id => id == 0);
+            if (prefix == _broadPrefixString)
+            {
+                broadZeros = zeros;
+            }
+            else
+            {
+                narrowZeros += zeros;
+            }
+
+            // Check the diagnostic separately. Extra default values make this
+            // integer workload ineligible for a PrefixLookup prefix score.
+            Check("PrefixLookup nonzero diagnostics", prefixIds.Where(id => id != 0));
+            Check("KTrie", _kTrie.EnumerateByPrefix(prefix).Select(entry => entry.Value));
+
+            void Check(string name, IEnumerable<int> results)
+            {
+                var actual = results.Order().ToArray();
+                if (!actual.SequenceEqual(expected))
+                {
+                    throw new InvalidOperationException(
+                        $"{name} returned {actual.Length} results for {prefix}, expected {expected.Length}. "
+                        + $"First missing ID: {expected.Except(actual).FirstOrDefault()}. "
+                        + $"First unexpected ID: {actual.Except(expected).FirstOrDefault()}.");
+                }
+            }
+        }
+
+        Console.WriteLine($"PrefixLookup<int> returned {narrowZeros} zero IDs over 100 narrow prefixes "
+            + $"and {broadZeros} over the broad prefix. All stored IDs are positive.");
+    }
+
     [Benchmark(OperationsPerInvoke = 1_000, Baseline = true)]
     public int Exact_RadixForge()
     {
@@ -266,10 +332,6 @@ public class PrototypeStringReadBenchmarks
         => SumPatricia(_selectivePrefixUtf8);
 
     [Benchmark(OperationsPerInvoke = 100)]
-    public long Prefix50_PrefixLookup()
-        => SumPrefixLookup(_selectivePrefixStrings);
-
-    [Benchmark(OperationsPerInvoke = 100)]
     public long Prefix50_KTrie()
         => SumKTrie(_selectivePrefixStrings);
 
@@ -304,10 +366,6 @@ public class PrototypeStringReadBenchmarks
     [Benchmark]
     public long Prefix5000_PatriciaUtf8_Core()
         => _patricia.SumByPrefix(_broadPrefixUtf8);
-
-    [Benchmark]
-    public long Prefix5000_PrefixLookup()
-        => SumPrefixLookup([_broadPrefixString]);
 
     [Benchmark]
     public long Prefix5000_KTrie()
@@ -369,20 +427,6 @@ public class PrototypeStringReadBenchmarks
         foreach (var prefix in prefixes)
         {
             sum += _patricia.SumByPrefix(prefix);
-        }
-
-        return sum;
-    }
-
-    private long SumPrefixLookup(IEnumerable<string> prefixes)
-    {
-        var sum = 0L;
-        foreach (var prefix in prefixes)
-        {
-            foreach (var value in _prefixLookup.SearchValues(prefix))
-            {
-                sum += value;
-            }
         }
 
         return sum;

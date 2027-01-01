@@ -12,6 +12,59 @@ namespace RadixForge.Benchmarks;
 
 internal static class CompetitiveIndexHelpers
 {
+    // Build, retained-memory, read and replacement trials start with the
+    // same individual inserts. All keys are unique in the common fixture.
+    public static RadixIndex<string, string> BuildDirect(
+        KeyValuePair<string, string>[] entries, StringComparison comparison)
+    {
+        var index = RadixForgeBenchmarkFactory.Create(comparison, RadixIndexMutationMode.Direct);
+        foreach (var entry in entries)
+        {
+            index.Add(entry.Key, entry.Value);
+        }
+
+        return index;
+    }
+
+    public static TrieDictionary<string> BuildKTrie(
+        KeyValuePair<string, string>[] entries, StringComparison comparison)
+    {
+        var index = CreateKTrie(comparison);
+        foreach (var entry in entries)
+        {
+            index.Add(entry.Key, entry.Value);
+        }
+
+        return index;
+    }
+
+    public static PrefixLookup<string> BuildPrefixLookup(
+        KeyValuePair<string, string>[] entries, StringComparison comparison)
+    {
+        var index = CreatePrefixLookup(comparison);
+        foreach (var entry in entries)
+        {
+            index[entry.Key] = entry.Value;
+        }
+
+        return index;
+    }
+
+    public static Dictionary<string, string> BuildDictionary(
+        KeyValuePair<string, string>[] entries, StringComparison comparison)
+    {
+        var comparer = comparison == StringComparison.Ordinal
+            ? StringComparer.Ordinal
+            : StringComparer.OrdinalIgnoreCase;
+        var index = new Dictionary<string, string>(entries.Length, comparer);
+        foreach (var entry in entries)
+        {
+            index.Add(entry.Key, entry.Value);
+        }
+
+        return index;
+    }
+
     public static TrieDictionary<string> CreateKTrie(StringComparison comparison)
         => new(comparison == StringComparison.Ordinal
             ? EqualityComparer<char>.Default

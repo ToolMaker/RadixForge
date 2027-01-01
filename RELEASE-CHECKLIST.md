@@ -1,5 +1,19 @@
 # Release checklist
 
+## Version 10.7.0 indexing improvements
+
+1. Check headers, locked restore, formatting, Release build, test selection,
+   the full test suite and all seven benchmark validators. Verify the public
+   API, dependency lock files and License 2.5 against 10.6.0.
+2. Repeat the [comparison workloads](PRODUCTION-BENCHMARKS.md) on one
+   machine. Check actual match counts, the allocation and retained-memory
+   columns, and the distinction between visitors and enumerators.
+3. Confirm the packaged README, guides, license, author, commit and portable
+   symbols match the release. Test a clean local consumer.
+4. Require successful CI on the release commit and allow the exact tag
+   `v10.7.0` in the protected `nuget` environment. Publish the GitHub release,
+   then verify the signed package, symbols and a fresh NuGet.org install.
+
 ## Version 10.6.0 source-available license 2.5
 
 1. Compare the approved section 4A with the package text. Verify the
