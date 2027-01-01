@@ -2,9 +2,23 @@
 
 All notable changes to this package are documented here.
 
+## 10.6.0 - 2027-01-01
+
+- [License 2.5, section 4A](LICENSE.txt) allows a single readable credit
+  on the offering's main landing page, including its footer. A graphical
+  desktop or mobile offering without a public website can use an About
+  or Credits screen. Each applicable public listing still needs credit.
+- An offering using another product owned by Ernie Gunning that incorporates
+  RadixForge may use that product's visible credit in the same location.
+  See the [examples](docs/attribution.md#examples).
+- Existing component exemptions, written notices, hosting restrictions,
+  compiled software terms and written branding waivers remain in place.
+  Earlier releases retain their own terms.
+- No public API or indexing changes.
+
 ## 10.5.0 - 2026-12-31
 
-- [License 2.4, section 3A](LICENSE.txt) prohibits reverse engineering,
+- [License 2.4, section 3A](https://github.com/ToolMaker/RadixForge/blob/v10.5.0/LICENSE.txt) prohibits reverse engineering,
   decompilation, disassembly and attempts to recover source code from
   compiled RadixForge binaries, subject to mandatory legal rights.
 - Reading, modifying, building and testing lawfully obtained source,

@@ -1,99 +1,96 @@
 # Giving credit to RadixForge
 
-**RadixForge 10.5.0 uses [License 2.4](../LICENSE.txt).** Section 4A
-lets you choose whether to name Ernie Gunning in UI and marketing
-credits. These credit options also apply under [License 2.3](https://github.com/ToolMaker/RadixForge/blob/v10.4.0/LICENSE.txt)
-for RadixForge 10.4.0. The section 3A restriction on reverse engineering
-compiled binaries is new in 2.4 and does not apply to older releases.
+This guide covers [RadixForge Source-Available License 2.5](../LICENSE.txt).
+Check the license supplied with your copy. The [10.5.0 attribution guide](https://github.com/ToolMaker/RadixForge/blob/v10.5.0/docs/attribution.md)
+covers License 2.4 and links to earlier releases. Their terms are unchanged.
 
-RadixForge 10.3.0 retains [License 2.2](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/LICENSE.txt)
-and its [original credit requirements](https://github.com/ToolMaker/RadixForge/blob/v10.3.0/docs/attribution.md).
-RadixForge 10.2.0 remains under
-[License 2.1](https://github.com/ToolMaker/RadixForge/blob/v10.2.0/LICENSE.txt).
-RadixForge 10.1.0 remains under
-[License 2.0](https://github.com/ToolMaker/RadixForge/blob/v10.1.0/LICENSE.txt).
-Earlier releases keep their original terms.
+## Who needs a public credit?
 
-Private forks, internal use and ordinary applications that use RadixForge
-only as a component, including backend search in SaaS products, need no
-public credit or exemption. No badge or credit on every screen is required.
+A private fork or internal use alone needs no public credit. An application,
+database or SaaS product that uses RadixForge only as a component also needs
+no public RadixForge credit. This remains true when you charge for your
+product or use other products alongside it. Keep the copyright and license notices
+required by section 4 when supplying copies or substantial portions.
+
+If you publish a fork or offer RadixForge itself, including a renamed build,
+follow the rules below. A free public offering follows the same rules as a
+paid one. Offering hosted indexing itself still requires separate written
+permission from Ernie Gunning under section 3.
 
 ## What to display
 
-Where section 4A requires a UI or marketing credit, choose either line.
-Both work without asking for an exemption.
+For a required branding placement, use either line or equivalent wording.
 
-1. Powered by [RadixForge](https://github.com/ToolMaker/RadixForge)
-2. Powered by [RadixForge](https://github.com/ToolMaker/RadixForge), originally developed by Ernie Gunning.
+- Powered by [RadixForge](https://github.com/ToolMaker/RadixForge)
+- Powered by [RadixForge](https://github.com/ToolMaker/RadixForge), originally developed by Ernie Gunning.
 
-Use either line in a credits screen, package or marketplace listing,
-product page, download page, authorized service page or other marketing
-material. Link RadixForge to the main repository wherever possible.
+### One credit for a qualifying product
 
-Use the second line or equivalent full credit in public fork and source
-repository READMEs, distribution READMEs and credits files, documentation
-(including API documentation) and other written credits supplied with a
-distribution. If a package listing displays the README, keep the full
-credit in that README. One full credit can serve both purposes.
+If the same offering uses another software product owned by Ernie Gunning
+that incorporates RadixForge as a component, the other product's visible
+credit also satisfies the RadixForge branding requirement in that location.
+This works automatically on the website, in the application and in public
+listings. No separate RadixForge branding, fee or written exemption is needed.
 
-Copy the appropriate line for Markdown.
+For example, a product using InterfaceDB with its RadixForge integration
+can give this single credit on the offering's landing page.
 
-```markdown
-Powered by [RadixForge](https://github.com/ToolMaker/RadixForge)
-Powered by [RadixForge](https://github.com/ToolMaker/RadixForge), originally developed by Ernie Gunning.
-```
+> Powered by [InterfaceDB](https://github.com/ToolMaker/InterfaceDB)
 
-Where links are unavailable, include the full URL with the chosen line.
+Use the qualifying product's own wording and linking rules. If none are
+specified, use “Powered by” followed by its name and link to its official
+page. Show the full URL where links are unavailable. If several products
+are involved, one qualifying credit satisfies the RadixForge branding
+requirement in that location. Each product keeps its own terms.
 
-```text
-Powered by RadixForge
-https://github.com/ToolMaker/RadixForge
-```
-
-```text
-Powered by RadixForge, originally developed by Ernie Gunning.
-https://github.com/ToolMaker/RadixForge
-```
-
-Equivalent wording must give the same credit for that placement. Avoid
-claims of sponsorship, affiliation or official status.
+The product must actually be used in the same offering. An unused package,
+an unrelated product or simply renaming a fork does not qualify. The same
+rule covers other qualifying products without adding them to a named list.
 
 ## Where to display it
 
-These are the default rules before any section 4B exemption.
-Apply every row that describes what you publish. Free and paid offerings
-follow the same rule. In every case, section 4 still requires the copyright
-notice and full license in copies or substantial portions of the Software.
-
-| What you do | What section 4A requires |
+| What you publish | Where credit belongs |
 |---|---|
-| Offer a build based solely on 10.3.0 under its original terms | Follow License 2.2. Its required credits include Ernie Gunning. |
-| Publish a fork based solely on 10.2.0 under its original terms | Follow License 2.1, including its section 4A. Section 4B does not apply. |
-| Publish a fork based solely on 10.1.0 under its original terms | Section 4A does not apply. Follow the notices and hosting rules in License 2.0. |
-| Keep a private fork for your team | No public credit. If the fork becomes public, add credit when you make it public. |
-| Publish a fork on GitHub or upload a copied source tree under a new name | Put full credit in the main README, linked where supported. Add one if needed. The automatic fork label alone is insufficient. |
-| Distribute a public source archive or binary package, unchanged or modified | Include full credit in a top-level README or credits file. For a standalone file, give full credit alongside it or use either line on a readily accessible credits screen. |
-| Sell a renamed build on a marketplace and list it on a package feed | Keep the distribution credit with the build. Use either line in both listing descriptions. Also credit the project on each product or download page you publish or control for that build. |
-| Bundle the library as a distinct offer alongside another product | Credit the library in its distribution and on the pages and listings for that offering. |
-| Ship a desktop app or database that embeds the library only as a component | No public marketing credit. Include section 4 notices with the software you distribute. |
-| Run a paid SaaS app that uses RadixForge internally for catalog search | No public credit in the app, on the website or in its marketplace listing. |
-| Offer hosted access to RadixForge itself through a wrapper, even for free | Obtain a separate written license from Ernie Gunning first. Credit alone never authorizes hosting. |
-| Publicly offer an authorized managed index | Use either line on the service page. If there is no service page, give full credit in the public API documentation. If neither exists, include credit in the public offer itself. Also include credit in each applicable listing and product page. |
+| A public fork or source repository | Identify RadixForge and Ernie Gunning in the main README. Add a README if needed. |
+| A public source or binary distribution of the library | Give full RadixForge credit in a top-level README or credits file. Include the copyright and full license. |
+| A standalone file | Supply full credit alongside it or give RadixForge credit on a readily accessible credits screen. Naming Ernie Gunning is optional on that screen. |
+| An offering with a public website | Give credit once on its main landing page. A readable footer works. If there is no dedicated landing page, use the main product, download or service page. |
+| A graphical desktop or mobile offering without a public website | Give credit once in a readily accessible About or Credits screen. |
+| A package or marketplace listing | Give credit in each listing description you publish or control. A listing also serving as the landing page needs one credit. |
+| A separately authorized hosted index without a public website | Give full credit in the public API documentation. If there is none, give credit in the public offer. |
 
-## Example of a renamed public fork
+A single website credit covers other pages of that offering, including
+download pages. There is no need to add it to a separate corporate homepage
+or repeat it on every screen. Each separate listing still needs its own credit.
 
-A team sells a renamed build of its public fork under License 2.4.
-The product page and marketplace listing each say “Powered by [RadixForge](https://github.com/ToolMaker/RadixForge)”.
-The fork README and the credits file shipped with the build each say
-“Powered by [RadixForge](https://github.com/ToolMaker/RadixForge), originally developed by Ernie Gunning.” The team also includes the copyright notice and full license.
+### Written credits stay with the software
 
-The team's separate store uses the build for catalog search. Its shopping
-interface needs no public credit. Selling access to the index itself
-still requires a separate written license under section 3.
+Use this line or equivalent wording for full credit.
+
+> Powered by [RadixForge](https://github.com/ToolMaker/RadixForge), originally developed by Ernie Gunning.
+
+Keep full credit in required READMEs, credits files and documentation, even
+when a listing displays the README. Keep the copyright and license with the
+software. The single-credit option covers branding only. Distribution credits
+and credits for separately offered RadixForge products still apply.
+
+## Examples
+
+- **Online shop.** The shop searches its catalog using RadixForge inside
+  InterfaceDB. RadixForge requires no public badge. The shop follows its
+  InterfaceDB license for any InterfaceDB credit.
+- **Combined product.** A team markets an integrated build of its public
+  RadixForge fork that uses InterfaceDB. Its product landing page and its
+  marketplace description each display the linked InterfaceDB credit once.
+  Its repository README and distribution credits name RadixForge and Ernie
+  Gunning. The team also preserves the license text.
+- **Separate download.** The same team offers its RadixForge fork separately
+  without InterfaceDB. That offering needs its own RadixForge credit. A
+  reference to the team's other product is insufficient.
 
 ## Limited branding exemption under section 4B
 
-Choosing the shorter UI or marketing credit needs no agreement. To omit
+Using a qualifying credit needs no agreement. To omit
 required branding altogether, ask Ernie Gunning for a written exemption.
 Identify the recipient, offering, pages or listings and proposed term.
 Keep displaying the credit unless a separate written agreement with
@@ -111,7 +108,7 @@ affiliation.
 
 A team sells a renamed build of its public fork. A separate written
 agreement with Ernie Gunning lets that team omit the credit from the
-build's product page for one year. During that year, while the team
+build's main landing page for one year. During that year, while the team
 meets the agreement's conditions, it can remove the line from that
 page only. Its public fork README still displays the linked credit.
 

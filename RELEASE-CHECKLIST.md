@@ -1,5 +1,18 @@
 # Release checklist
 
+## Version 10.6.0 source-available license 2.5
+
+1. Compare the approved section 4A with the package text. Verify the
+   landing page, listings and qualifying product examples. Check that
+   sections 1 through 4 and 4B through 9 keep their 10.5.0 wording.
+2. Check copyright headers and formatting, restore locked dependencies,
+   build in Release and run every test and validator. Compare the API
+   with 1.2.0. Check the package license, authorship, acceptance, README,
+   guide, release notes, commit, matching symbols and clean installation.
+3. Allow the exact tag `v10.6.0` in the protected `nuget` environment.
+   Verify CI before publishing the GitHub release. Verify the NuGet.org
+   signature, package text and symbols, then install from an empty cache.
+
 ## Version 10.5.0 source-available license 2.4
 
 1. Verify the section 3A restriction on compiled binaries, its mandatory
@@ -126,7 +139,10 @@ and pin each external action to a full commit hash.
 
 ## Historical first-release gate
 
-## Engineering gate
+The following checklist records the original MIT preview. For current
+release instructions, see the versioned checklist above.
+
+### Engineering gate
 
 - [x] Target .NET 10.
 - [x] Validate ordinal and ordinal-ignore-case semantics.
@@ -155,7 +171,7 @@ and pin each external action to a full commit hash.
   tests, benchmarks, commands, and documentation.
 - [x] Add and package the audience-oriented Markdown documentation set.
 
-## Owner decisions required before publishing
+### Owner decisions required before publishing
 
 - [x] Create or choose the public GitHub repository.
 - [x] Choose the MIT license and add the matching `LICENSE` file/package
@@ -164,7 +180,7 @@ and pin each external action to a full commit hash.
 
 Ernie Gunning is the current package author and copyright holder.
 
-## Publication
+### Publication
 
 - [x] Add repository CI for the Release build, tests, pack, and package
   validation.
