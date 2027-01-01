@@ -89,8 +89,8 @@ public sealed class IncrementalCompactionTests
         Assert.IsFalse(index.Upsert("KEY-88", "another"));
         Assert.IsFalse(index.TryAdd("key-88", "duplicate"));
         Assert.AreEqual(new AdaptiveGramIndexCompactionResult(0, 2, 0, 2_048), index.Compact());
-        Assert.AreEqual("Key-50", index.FindContaining("replacement").Single());
-        Assert.AreEqual("KEY-88", index.FindContaining("another").Single());
+        Assert.AreEqual("Key-50", index.FindContaining<List<string>>("replacement").Single());
+        Assert.AreEqual("KEY-88", index.FindContaining<List<string>>("another").Single());
         Assert.IsTrue(index.TryGetText("kEy-88", out var value));
         Assert.AreEqual("another", value);
         Assert.AreEqual(2_046, index.CountContaining("old"));
@@ -193,7 +193,7 @@ public sealed class IncrementalCompactionTests
             Assert.AreEqual(order.Length, index.CountContaining("upd"));
             foreach (var id in order)
             {
-                Assert.AreSame(keys[id], index.FindContaining($"updated-{round}-{id:D4}").Single());
+                Assert.AreSame(keys[id], index.FindContaining<List<string>>($"updated-{round}-{id:D4}").Single());
             }
         }
     }
@@ -269,7 +269,7 @@ public sealed class IncrementalCompactionTests
         Assert.ThrowsExactly<InvalidOperationException>(() => index.Compact());
         Assert.AreEqual(3, index.PendingMutationCount);
         Assert.AreEqual(2_046, index.CountContaining("old"));
-        Assert.AreEqual(18, index.FindContaining("new").Single());
+        Assert.AreEqual(18, index.FindContaining<List<int>>("new").Single());
         Assert.IsFalse(index.TryGetText(17, out _));
         Assert.AreEqual(new AdaptiveGramIndexCompactionResult(0, 1, 1, 2_047), index.Compact());
         Assert.AreEqual(2_046, index.CountContaining("old"));
@@ -319,7 +319,7 @@ public sealed class IncrementalCompactionTests
                 return index.TryAdd(size, "writer");
             });
             Assert.IsTrue(waiting.Wait(timeout));
-            var read = Task.Run(() => (index.CountContaining("old"), index.FindContaining("new-").Order().ToArray()));
+            var read = Task.Run(() => (index.CountContaining("old"), index.FindContaining<List<int>>("new-").Order().ToArray()));
             var (old, changed) = await read.WaitAsync(timeout);
             Assert.AreEqual(size - 2, old);
             CollectionAssert.AreEqual(new[] { 2, 3 }, changed);
@@ -337,7 +337,7 @@ public sealed class IncrementalCompactionTests
 
         Assert.AreEqual(size + 1, index.Count);
         Assert.AreEqual(1, index.PendingMutationCount);
-        Assert.AreEqual(size, index.FindContaining("writer").Single());
+        Assert.AreEqual(size, index.FindContaining<List<int>>("writer").Single());
         Assert.AreEqual(2, index.CountContaining("new-"));
     }
 
@@ -359,7 +359,7 @@ public sealed class IncrementalCompactionTests
         var ids = expected.Where(pair => pair.Value.Contains(term, StringComparison.Ordinal)).Select(pair => pair.Key).ToArray();
         Assert.AreEqual(ids.Length, index.CountContaining(term));
         Assert.AreEqual(ids.Length != 0, index.AnyContaining(term));
-        CollectionAssert.AreEqual(ids.Order().ToArray(), index.FindContaining(term).Order().ToArray());
+        CollectionAssert.AreEqual(ids.Order().ToArray(), index.FindContaining<List<int>>(term).Order().ToArray());
         var found = new HashSet<int>();
         Assert.AreEqual(ids.Length, index.VisitContaining(term, id => found.Add(id)));
         Assert.IsTrue(found.SetEquals(ids));

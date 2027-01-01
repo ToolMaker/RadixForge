@@ -85,7 +85,7 @@ internal static class AdaptiveGramIndexBenchmarkValidator
                 .Select(static pair => pair.Key)
                 .Order()
                 .ToArray();
-            var actual = index.FindContaining(query).Order().ToArray();
+            var actual = index.FindContaining<List<int>>(query).Order().ToArray();
             if (!actual.SequenceEqual(expected))
             {
                 throw new InvalidOperationException(

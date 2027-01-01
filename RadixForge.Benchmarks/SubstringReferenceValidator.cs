@@ -130,7 +130,7 @@ internal sealed class SubstringReferenceValidator
         foreach (var limit in new[] { int.MaxValue, 1, 7, 0 })
         {
             var count = Math.Min(limit, expected.Count);
-            var found = index.FindContaining(query, limit);
+            var found = index.FindContaining<List<int>>(query, limit);
             var visited = new List<int>();
             var total = index.VisitContaining(query, visited.Add, limit);
             if (found.Count != count || total != count || visited.Count != count ||

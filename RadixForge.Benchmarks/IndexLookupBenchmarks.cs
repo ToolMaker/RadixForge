@@ -36,8 +36,8 @@ public class SubstringLookupBenchmarks
             _index.Remove(Size + i);
         }
 
-        if (_index.PendingMutationCount != 0 || !_index.FindContaining("amber", 1).SequenceEqual([0])
-            || !_index.FindContaining("cdef").SequenceEqual([Size - 1]) || _index.AnyContaining("xxxy")
+        if (_index.PendingMutationCount != 0 || !_index.FindContaining<List<int>>("amber", 1).SequenceEqual([0])
+            || !_index.FindContaining<List<int>>("cdef").SequenceEqual([Size - 1]) || _index.AnyContaining("xxxy")
             || _index.CountContaining("zzq") != 0)
         {
             throw new InvalidOperationException("The substring benchmark data did not match the required cases.");

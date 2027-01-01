@@ -22,7 +22,7 @@ var workingAge = RadixKeyRange.Between(
     includeUpperBound: false);
 
 int count = byAge.CountInRange(workingAge);       // 2
-IReadOnlyList<string> people = byAge.FindInRange(workingAge);
+IReadOnlyList<string> people = byAge.FindInRange<List<string>>(workingAge);
 byAge.VisitInRange(workingAge, Console.WriteLine);
 ```
 

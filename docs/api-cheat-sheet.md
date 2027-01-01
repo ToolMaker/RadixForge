@@ -23,11 +23,13 @@ RadixIndexCompactionResult Compact();
 
 ## Snapshot queries
 
+[Choose the collection](result-collections.md) on every snapshot. The short forms require a writable reference type implementing `ICollection<TItem>` with a public parameterless constructor. Use a capacity factory for other constructors or custom equality.
+
 ```csharp
-IReadOnlyList<TItem> FindExact(TKey key);
-IReadOnlyList<TItem> FindByPrefix(TKey prefix);
-IReadOnlyList<TItem> FindByPrefix(TKey key, int encodedPrefixLength);
-IReadOnlyList<TItem> FindInRange(RadixKeyRange<TKey> range);
+TCollection FindExact<TCollection>(TKey key);
+TCollection FindByPrefix<TCollection>(TKey prefix);
+TCollection FindByPrefix<TCollection>(TKey key, int encodedPrefixLength);
+TCollection FindInRange<TCollection>(RadixKeyRange<TKey> range);
 ```
 
 ## Count queries
@@ -104,10 +106,12 @@ int UpsertRange(IEnumerable<(TItem Item, string Text)> entries);
 bool Remove(TItem item);
 bool TryGetText(TItem item, out string? text);
 
-IReadOnlyList<TItem> FindContaining(
-    string substring,
-    int maxResults = int.MaxValue,
-    CancellationToken cancellationToken = default);
+TCollection FindContaining<TCollection>(string substring);
+TCollection FindContaining<TCollection>(string substring, int maxResults);
+TCollection FindContaining<TCollection>(string substring, CancellationToken cancellationToken);
+TCollection FindContaining<TCollection>(string substring, int maxResults, CancellationToken cancellationToken);
+TCollection FindContaining<TCollection>(string substring, Func<int, TCollection> collectionFactory,
+    int maxResults = int.MaxValue, CancellationToken cancellationToken = default);
 int CountContaining(string substring, CancellationToken cancellationToken = default);
 bool AnyContaining(string substring, CancellationToken cancellationToken = default);
 int VisitContaining(

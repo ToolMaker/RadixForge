@@ -2,8 +2,10 @@
 
 ## Requirements and installation
 
-**Before installing RadixForge 10.7.0**, read the
-[RadixForge Source-Available License 2.5](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/LICENSE.txt).
+**Upgrading from 10.7 or earlier?** [Choose a result collection and rebuild all consumers](result-collections.md).
+
+**Before installing RadixForge 10.8.0**, read the
+[RadixForge Source-Available License 2.5](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/LICENSE.txt).
 
 **Compiled binaries.** Section 3A prohibits reverse engineering,
 decompiling or disassembling compiled RadixForge binaries, including
@@ -22,7 +24,7 @@ website. A footer works. Give credit in each public package or marketplace
 listing you control. If the offering uses another product owned by Ernie
 Gunning that incorporates RadixForge, a visible credit for that product
 also satisfies the RadixForge branding requirement in the same location.
-See the [placement guide](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/attribution.md#where-to-display-it).
+See the [placement guide](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/attribution.md#where-to-display-it).
 
 Required written credits in repository READMEs, distributions and
 documentation still name RadixForge and Ernie Gunning. Preserve the
@@ -44,14 +46,14 @@ You can embed RadixForge in commercial software, databases and SaaS on
 any infrastructure. Offering RadixForge itself as a hosted or managed
 indexing service requires a separate written license from Ernie Gunning.
 
-RadixForge 10.7.0 targets .NET 10 (`net10.0`).
+RadixForge 10.8.0 targets .NET 10 (`net10.0`).
 
 ```powershell
-dotnet add package RadixForge --version 10.7.0
+dotnet add package RadixForge --version 10.8.0
 ```
 
 The package includes XML documentation and `LICENSE.txt`. You can also
-[download the source](https://github.com/ToolMaker/RadixForge/archive/refs/tags/v10.7.0.zip)
+[download the source](https://github.com/ToolMaker/RadixForge/archive/refs/tags/v10.8.0.zip)
 and run `dotnet build RadixForge/RadixForge.csproj -c Release` from
 the extracted repository with the .NET 10 SDK.
 
@@ -77,8 +79,8 @@ index.Add(ada.Name, ada);
 index.Add(alan.Name, alan);
 index.Add(grace.Name, grace);
 
-IReadOnlyList<Customer> exact = index.FindExact("Alan Turing");
-IReadOnlyList<Customer> prefix = index.FindByPrefix("Al");
+IReadOnlyList<Customer> exact = index.FindExact<List<Customer>>("Alan Turing");
+IReadOnlyList<Customer> prefix = index.FindByPrefix<List<Customer>>("Al");
 int prefixCount = index.CountByPrefix("Al");
 
 index.Remove(alan.Name, alan);

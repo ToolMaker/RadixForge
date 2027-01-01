@@ -7,7 +7,7 @@
     <Authors>Ernie Gunning</Authors>
     <Copyright>Copyright © 2026 Ernie Gunning</Copyright>
     <Product>RadixForge</Product>
-    <VersionPrefix>10.7.0</VersionPrefix>
+    <VersionPrefix>10.8.0</VersionPrefix>
     <AssemblyName>RadixForge</AssemblyName>
     <RootNamespace>RadixForge</RootNamespace>
     <Description>Concurrent in-memory radix and substring indexes for exact, prefix, ordered range and ordinal contains lookups on .NET 10. RadixForge was originally developed by Ernie Gunning (https://github.com/ToolMaker/RadixForge). Commercial and cloud applications are permitted. Offering RadixForge itself as a hosted indexing service requires a separate license.</Description>
@@ -19,7 +19,7 @@
     <RepositoryType>git</RepositoryType>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageTags>index;radix-tree;adaptive-radix-tree;trie;prefix-search;range-index;substring-search;contains;trigram;multi-value;in-memory;net10</PackageTags>
-    <PackageReleaseNotes>10.7.0 improves removal of many values under a shared key, one-result substring searches, searches after pending edits are removed and repeated multilingual ordinal-ignore-case lookups. The README includes new .NET 10 results against KTrie, PrefixLookup, Dictionary and a direct ordinal scan. No public API, dependency or license changes. RadixForge Source-Available License 2.5 continues to apply. Where section 4A requires public branding, one readable landing-page credit covers the website, including a footer credit. A graphical desktop or mobile offering without a public website can use an accessible About or Credits screen. Each public package or marketplace listing you control still needs credit. If the same offering uses another software product owned by Ernie Gunning that incorporates RadixForge, visible credit for that product satisfies RadixForge branding in that location without a fee or separate agreement. This option does not cover separately offered RadixForge builds. Private forks and ordinary applications using the library only as a component require no public credit. Public fork READMEs, written distribution credits and required documentation still identify RadixForge and Ernie Gunning. Preserve copyright and license notices. Additional branding exemptions under section 4B require a separate written agreement. Earlier versions retain their original terms. The restrictions on reverse engineering compiled binaries and the exceptions in section 3A remain unchanged. Review sections 5 to 9 before use. To the extent allowed by law, warranties and liability for losses are excluded. Test and back up your data. Non-consumer businesses may owe an indemnity for certain third-party claims they cause. South African law applies, subject to mandatory rights. Commercial and cloud applications remain permitted. Offering RadixForge itself as a hosted or managed indexing service requires a separate written license from Ernie Gunning.</PackageReleaseNotes>
+    <PackageReleaseNotes>10.8.0 is a breaking API update for .NET 10. Rebuild all consumers. Choose a result collection for FindExact, FindByPrefix, FindInRange and FindContaining, such as List&lt;T&gt; for duplicates or HashSet&lt;T&gt; for distinct values. The C# analyzer reports redundant result copies and callbacks used only to fill a returned collection. RadixForge Source-Available License 2.5 continues to apply. Where section 4A requires public branding, one readable landing-page credit covers the website, including a footer credit. A graphical desktop or mobile offering without a public website can use an accessible About or Credits screen. Each public package or marketplace listing you control still needs credit. If the same offering uses another software product owned by Ernie Gunning that incorporates RadixForge, visible credit for that product satisfies RadixForge branding in that location without a fee or separate agreement. This option does not cover separately offered RadixForge builds. Private forks and ordinary applications using the library only as a component require no public credit. Public fork READMEs, written distribution credits and required documentation still identify RadixForge and Ernie Gunning. Preserve copyright and license notices. Additional branding exemptions under section 4B require a separate written agreement. Earlier versions retain their original terms. The restrictions on reverse engineering compiled binaries and the exceptions in section 3A remain unchanged. Review sections 5 to 9 before use. To the extent allowed by law, warranties and liability for losses are excluded. Test and back up your data. Non-consumer businesses may owe an indemnity for certain third-party claims they cause. South African law applies, subject to mandatory rights. Commercial and cloud applications remain permitted. Offering RadixForge itself as a hosted or managed indexing service requires a separate written license from Ernie Gunning.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
@@ -46,6 +46,10 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="RadixForge.Tests" />
+    <ProjectReference Include="..\RadixForge.Analyzers\RadixForge.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="..\RadixForge.Analyzers\bin\$(Configuration)\netstandard2.0\RadixForge.Analyzers.dll"
+          PackagePath="analyzers/dotnet/cs/" Pack="true" Visible="false" />
   </ItemGroup>
 
   <ItemGroup>

@@ -2,6 +2,18 @@
 
 All notable changes to this package are documented here.
 
+## 10.8.0 - 2027-01-01
+
+- **Breaking .NET 10 release.** All snapshot queries now require an explicit
+  collection type or factory. Rebuild code that called the former list methods.
+- Use lists for repeated values, sets for distinct values or a custom writable
+  collection. Counts, visitors and lazy enumeration remain available.
+- C# diagnostics RF0001 and RF0002 flag immediate list copies and visitors
+  whose sole purpose is to fill a new collection and return it.
+- Removed application-specific range benchmarks and their package dependencies.
+
+See the [migration guide](docs/result-collections.md).
+
 ## 10.7.0 - 2027-01-01
 
 - Direct removal can take the last ID immediately when its frequency proves

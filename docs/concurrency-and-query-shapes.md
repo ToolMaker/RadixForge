@@ -8,14 +8,14 @@ can proceed concurrently; mutation and compaction take the write lock.
 | Need | API | Result ownership | Key tradeoff |
 |---|---|---|---|
 | Number of matches | `CountExact`, `CountByPrefix` | integer | No result collection |
-| Ordinary application result | `FindExact`, `FindByPrefix` | stable snapshot | Allocates a list of references when non-empty |
+| Ordinary application result | `FindExact`, `FindByPrefix` | stable snapshot | Fills the requested collection with the matched values |
 | Hot aggregate or streaming callback | `VisitExact`, `VisitByPrefix` | callback | Direct fast path avoids a result collection |
 | Controlled lazy iteration | `EnumerateExact`, `EnumerateByPrefix` | lock-held iterator | Read lock lives until completion/disposal |
 
 ## Snapshots are the safe default
 
 ```csharp
-IReadOnlyList<Customer> snapshot = index.FindByPrefix("Al");
+IReadOnlyList<Customer> snapshot = index.FindByPrefix<List<Customer>>("Al");
 
 // Later index mutation does not change which references are in the snapshot.
 index.Add("Alice", anotherCustomer);

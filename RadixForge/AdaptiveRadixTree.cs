@@ -96,9 +96,15 @@ internal sealed class AdaptiveRadixTree<TItem>
     public Selection Select(ReadOnlySpan<byte> key, bool includeDescendants) =>
         new(this, key, includeDescendants);
 
+    internal interface ISelection
+    {
+        int Count { get; }
+        void CopyTo(ValueSink sink);
+    }
+
     // A selection is only used while the caller holds the read lock. Keep
     // the located node for both sizing the snapshot and copying its values.
-    internal readonly ref struct Selection
+    internal readonly ref struct Selection : ISelection
     {
         private readonly Node? _node;
         private readonly bool _includeDescendants;
@@ -133,10 +139,10 @@ internal sealed class AdaptiveRadixTree<TItem>
     // terminal without allocating a delegate or calling it for every value.
     internal readonly struct ValueSink
     {
-        private readonly List<TItem>? _results;
+        private readonly ICollection<TItem>? _results;
         private readonly Action<TItem>? _visitor;
 
-        public ValueSink(List<TItem> results) => _results = results;
+        public ValueSink(ICollection<TItem> results) => _results = results;
         public ValueSink(Action<TItem> visitor) => _visitor = visitor;
 
         public void Add(TItem value)
@@ -153,15 +159,17 @@ internal sealed class AdaptiveRadixTree<TItem>
 
         public void AddRange(List<TItem> values)
         {
-            if (_results is not null)
+            // Only an ordinary List can bypass ICollection.Add. A derived
+            // collection may implement its own insertion semantics.
+            if (_results?.GetType() == typeof(List<TItem>))
             {
-                _results.AddRange(values);
+                ((List<TItem>)_results).AddRange(values);
                 return;
             }
 
             foreach (var value in values)
             {
-                _visitor!(value);
+                Add(value);
             }
         }
     }

@@ -19,7 +19,7 @@ index.Upsert(10, "The quick brown fox");
 index.Upsert(11, "A compact adaptive index");
 index.Upsert(12, "Literal ordinal substring search");
 
-IReadOnlyList<int> matches = index.FindContaining("adaptive"); // item 11
+IReadOnlyList<int> matches = index.FindContaining<List<int>>("adaptive"); // item 11
 bool any = index.AnyContaining("brown");                       // true
 int count = index.CountContaining("index");                   // 1
 ```
@@ -36,7 +36,7 @@ using var descriptions = new AdaptiveGramIndex<int>();
 
 descriptions.Upsert(documentId, searchableDescription);
 
-foreach (int id in descriptions.FindContaining("invoice", maxResults: 100))
+foreach (int id in descriptions.FindContaining<List<int>>("invoice", maxResults: 100))
 {
     Document document = documentStore.Load(id);
     // Apply any remaining query predicates.
@@ -68,7 +68,7 @@ normalization to the query. RadixForge does not silently apply culture rules.
 Snapshots are convenient and remain valid after mutation:
 
 ```csharp
-IReadOnlyList<int> firstPage = index.FindContaining(
+IReadOnlyList<int> firstPage = index.FindContaining<List<int>>(
     "error",
     maxResults: 100,
     cancellationToken);

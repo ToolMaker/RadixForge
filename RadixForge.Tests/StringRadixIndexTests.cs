@@ -20,7 +20,7 @@ public sealed class StringRadixIndexTests
 
         index.Add("Ernie", ernie);
 
-        CollectionAssert.AreEqual(new[] { ernie }, index.FindExact("Ernie").ToArray());
+        CollectionAssert.AreEqual(new[] { ernie }, index.FindExact<List<TestRecord>>("Ernie").ToArray());
         Assert.AreEqual(1, index.Count);
     }
 
@@ -32,7 +32,7 @@ public sealed class StringRadixIndexTests
 
         index.Add(ernie.Age.ToString(), ernie);
 
-        CollectionAssert.AreEqual(new[] { ernie }, index.FindExact("42").ToArray());
+        CollectionAssert.AreEqual(new[] { ernie }, index.FindExact<List<TestRecord>>("42").ToArray());
     }
 
     [TestMethod]
@@ -45,7 +45,7 @@ public sealed class StringRadixIndexTests
 
         index.Add(key, ernie);
 
-        CollectionAssert.AreEqual(new[] { ernie }, index.FindExact(key).ToArray());
+        CollectionAssert.AreEqual(new[] { ernie }, index.FindExact<List<TestRecord>>(key).ToArray());
     }
 
     [TestMethod]
@@ -66,8 +66,8 @@ public sealed class StringRadixIndexTests
 
         index.Add(string.Empty, record);
 
-        CollectionAssert.AreEqual(new[] { record }, index.FindExact(string.Empty).ToArray());
-        CollectionAssert.AreEqual(new[] { record }, index.FindByPrefix(string.Empty).ToArray());
+        CollectionAssert.AreEqual(new[] { record }, index.FindExact<List<TestRecord>>(string.Empty).ToArray());
+        CollectionAssert.AreEqual(new[] { record }, index.FindByPrefix<List<TestRecord>>(string.Empty).ToArray());
     }
 
     [TestMethod]
@@ -110,7 +110,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, ernie, ernie2, ernest);
 
-        CollectionAssert.AreEqual(new[] { ernie, ernie2 }, index.FindExact("Ernie").ToArray());
+        CollectionAssert.AreEqual(new[] { ernie, ernie2 }, index.FindExact<List<TestRecord>>("Ernie").ToArray());
     }
 
     [TestMethod]
@@ -119,7 +119,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, new TestRecord(1, "Ernie"));
 
-        Assert.IsEmpty(index.FindExact("Alice"));
+        Assert.IsEmpty(index.FindExact<List<TestRecord>>("Alice"));
     }
 
     [TestMethod]
@@ -128,7 +128,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, new TestRecord(1, "Ernie"));
 
-        Assert.IsEmpty(index.FindExact("Ern"));
+        Assert.IsEmpty(index.FindExact<List<TestRecord>>("Ern"));
     }
 
     [TestMethod]
@@ -139,7 +139,7 @@ public sealed class StringRadixIndexTests
         index.Add("Ernie", record);
         index.Add("Ernie", record);
 
-        CollectionAssert.AreEqual(new[] { record, record }, index.FindExact("Ernie").ToArray());
+        CollectionAssert.AreEqual(new[] { record, record }, index.FindExact<List<TestRecord>>("Ernie").ToArray());
     }
 
     [TestMethod]
@@ -149,7 +149,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, record);
 
-        Assert.AreEqual(index.FindExact("Ernie").Count, index.CountExact("Ernie"));
+        Assert.AreEqual(index.FindExact<List<TestRecord>>("Ernie").Count, index.CountExact("Ernie"));
     }
 
     [TestMethod]
@@ -158,7 +158,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, new TestRecord(1, "Ernie"));
 
-        Assert.ThrowsExactly<ArgumentNullException>(() => index.FindExact(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => index.FindExact<List<TestRecord>>(null!));
     }
 
     [TestMethod]
@@ -184,7 +184,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, ernie, ernest, alice);
 
-        CollectionAssert.AreEqual(new[] { ernest, ernie }, index.FindByPrefix("Ern").ToArray());
+        CollectionAssert.AreEqual(new[] { ernest, ernie }, index.FindByPrefix<List<TestRecord>>("Ern").ToArray());
     }
 
     [TestMethod]
@@ -193,7 +193,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, new TestRecord(1, "Ernie"));
 
-        Assert.IsEmpty(index.FindByPrefix("Zo"));
+        Assert.IsEmpty(index.FindByPrefix<List<TestRecord>>("Zo"));
     }
 
     [TestMethod]
@@ -207,7 +207,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, records);
 
-        CollectionAssert.AreEqual(new[] { records[1], records[0] }, index.FindByPrefix(string.Empty).ToArray());
+        CollectionAssert.AreEqual(new[] { records[1], records[0] }, index.FindByPrefix<List<TestRecord>>(string.Empty).ToArray());
     }
 
     [TestMethod]
@@ -216,7 +216,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, new TestRecord(1, "Ernie"));
 
-        Assert.ThrowsExactly<ArgumentNullException>(() => index.FindByPrefix(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => index.FindByPrefix<List<TestRecord>>(null!));
     }
 
     [TestMethod]
@@ -227,7 +227,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, ernie);
 
-        var snapshot = index.FindByPrefix("E");
+        var snapshot = index.FindByPrefix<List<TestRecord>>("E");
         AddByName(index, alice);
 
         CollectionAssert.AreEqual(new[] { ernie }, snapshot.ToArray());
@@ -252,7 +252,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, upper, lower);
 
-        CollectionAssert.AreEqual(new[] { lower }, index.FindExact("ernie").ToArray());
+        CollectionAssert.AreEqual(new[] { lower }, index.FindExact<List<TestRecord>>("ernie").ToArray());
     }
 
     [TestMethod]
@@ -263,7 +263,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex(keyComparison: StringComparison.OrdinalIgnoreCase);
         AddByName(index, upper, lower);
 
-        CollectionAssert.AreEqual(new[] { upper, lower }, index.FindExact("ernie").ToArray());
+        CollectionAssert.AreEqual(new[] { upper, lower }, index.FindExact<List<TestRecord>>("ernie").ToArray());
     }
 
     [TestMethod]
@@ -274,7 +274,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex(keyComparison: StringComparison.OrdinalIgnoreCase);
         AddByName(index, upper, lower);
 
-        CollectionAssert.AreEqual(new[] { lower, upper }, index.FindByPrefix("ER").ToArray());
+        CollectionAssert.AreEqual(new[] { lower, upper }, index.FindByPrefix<List<TestRecord>>("ER").ToArray());
     }
 
     [TestMethod]
@@ -284,7 +284,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex(keyComparison: StringComparison.OrdinalIgnoreCase);
         AddByName(index, record);
 
-        CollectionAssert.AreEqual(new[] { record }, index.FindByPrefix("1").ToArray());
+        CollectionAssert.AreEqual(new[] { record }, index.FindByPrefix<List<TestRecord>>("1").ToArray());
     }
 
     [TestMethod]
@@ -302,7 +302,7 @@ public sealed class StringRadixIndexTests
         {
             var expected = records.Where(record => string.Equals(record.Name, query, StringComparison.OrdinalIgnoreCase))
                 .ToArray();
-            CollectionAssert.AreEqual(expected, index.FindExact(query).ToArray());
+            CollectionAssert.AreEqual(expected, index.FindExact<List<TestRecord>>(query).ToArray());
             Assert.AreEqual(expected.Length, index.CountExact(query));
         }
     }
@@ -317,10 +317,10 @@ public sealed class StringRadixIndexTests
         using var index = CreateIndex(keyComparison: StringComparison.OrdinalIgnoreCase);
         AddByName(index, asciiS, longS, asciiK, kelvinSign);
 
-        CollectionAssert.AreEqual(new[] { asciiS }, index.FindExact("s").ToArray());
-        CollectionAssert.AreEqual(new[] { longS }, index.FindExact("ſ").ToArray());
-        CollectionAssert.AreEqual(new[] { asciiK }, index.FindExact("k").ToArray());
-        CollectionAssert.AreEqual(new[] { kelvinSign }, index.FindExact("K").ToArray());
+        CollectionAssert.AreEqual(new[] { asciiS }, index.FindExact<List<TestRecord>>("s").ToArray());
+        CollectionAssert.AreEqual(new[] { longS }, index.FindExact<List<TestRecord>>("ſ").ToArray());
+        CollectionAssert.AreEqual(new[] { asciiK }, index.FindExact<List<TestRecord>>("k").ToArray());
+        CollectionAssert.AreEqual(new[] { kelvinSign }, index.FindExact<List<TestRecord>>("K").ToArray());
     }
 
     [TestMethod]
@@ -335,8 +335,8 @@ public sealed class StringRadixIndexTests
         var equal = string.Equals(deseretSmallLongI, deseretCapitalLongI, StringComparison.OrdinalIgnoreCase);
         CollectionAssert.AreEqual(
             equal ? new[] { record } : Array.Empty<TestRecord>(),
-            index.FindExact(deseretCapitalLongI).ToArray());
-        CollectionAssert.AreEqual(new[] { record }, index.FindExact(deseretSmallLongI).ToArray());
+            index.FindExact<List<TestRecord>>(deseretCapitalLongI).ToArray());
+        CollectionAssert.AreEqual(new[] { record }, index.FindExact<List<TestRecord>>(deseretSmallLongI).ToArray());
     }
 
     [TestMethod]
@@ -348,7 +348,7 @@ public sealed class StringRadixIndexTests
         index.Compact();
 
         Assert.IsTrue(index.Remove("eRnIe", record));
-        Assert.IsEmpty(index.FindExact("ERNIE"));
+        Assert.IsEmpty(index.FindExact<List<TestRecord>>("ERNIE"));
         Assert.AreEqual(0, index.CountExact("ernie"));
     }
 
@@ -367,7 +367,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, second, first);
 
-        CollectionAssert.AreEqual(new[] { second, first }, index.FindExact("Ernie").ToArray());
+        CollectionAssert.AreEqual(new[] { second, first }, index.FindExact<List<TestRecord>>("Ernie").ToArray());
     }
 
     [TestMethod]
@@ -378,7 +378,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex(itemComparer: TestRecordIdComparer.Instance);
         AddByName(index, second, first);
 
-        CollectionAssert.AreEqual(new[] { first, second }, index.FindExact("Ernie").ToArray());
+        CollectionAssert.AreEqual(new[] { first, second }, index.FindExact<List<TestRecord>>("Ernie").ToArray());
     }
 
     [TestMethod]
@@ -390,7 +390,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, bob, carl, alice);
 
-        CollectionAssert.AreEqual(new[] { alice, bob, carl }, index.FindByPrefix(string.Empty).ToArray());
+        CollectionAssert.AreEqual(new[] { alice, bob, carl }, index.FindByPrefix<List<TestRecord>>(string.Empty).ToArray());
     }
 
     [TestMethod]
@@ -403,7 +403,7 @@ public sealed class StringRadixIndexTests
         Assert.IsTrue(index.Remove("Ernie", record));
 
         Assert.AreEqual(0, index.Count);
-        Assert.IsEmpty(index.FindExact("Ernie"));
+        Assert.IsEmpty(index.FindExact<List<TestRecord>>("Ernie"));
     }
 
     [TestMethod]
@@ -437,7 +437,7 @@ public sealed class StringRadixIndexTests
         original.Name = "Alice";
 
         Assert.IsTrue(index.Remove("Ernie", original));
-        Assert.IsEmpty(index.FindExact("Ernie"));
+        Assert.IsEmpty(index.FindExact<List<MutableRecord>>("Ernie"));
     }
 
     [TestMethod]
@@ -466,7 +466,7 @@ public sealed class StringRadixIndexTests
         Assert.IsTrue(index.Remove("Ernie", ernie));
         index.Compact();
 
-        CollectionAssert.AreEqual(new[] { ernest }, index.FindExact("Ernest").ToArray());
+        CollectionAssert.AreEqual(new[] { ernest }, index.FindExact<List<TestRecord>>("Ernest").ToArray());
         Assert.AreEqual(1, index.CountByPrefix("E"));
     }
 
@@ -480,7 +480,7 @@ public sealed class StringRadixIndexTests
 
         Assert.IsTrue(index.Remove("Ernie", record));
 
-        CollectionAssert.AreEqual(new[] { record }, index.FindExact("Ernie").ToArray());
+        CollectionAssert.AreEqual(new[] { record }, index.FindExact<List<TestRecord>>("Ernie").ToArray());
     }
 
     [TestMethod]
@@ -492,7 +492,7 @@ public sealed class StringRadixIndexTests
         index.Clear();
 
         Assert.AreEqual(0, index.Count);
-        Assert.IsEmpty(index.FindByPrefix(string.Empty));
+        Assert.IsEmpty(index.FindByPrefix<List<TestRecord>>(string.Empty));
     }
 
     [TestMethod]
@@ -517,8 +517,8 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, record);
 
-        CollectionAssert.AreEqual(new[] { record }, index.FindExact("A😀").ToArray());
-        CollectionAssert.AreEqual(new[] { record }, index.FindByPrefix("A\ud83d").ToArray());
+        CollectionAssert.AreEqual(new[] { record }, index.FindExact<List<TestRecord>>("A😀").ToArray());
+        CollectionAssert.AreEqual(new[] { record }, index.FindByPrefix<List<TestRecord>>("A\ud83d").ToArray());
     }
 
     [TestMethod]
@@ -531,7 +531,7 @@ public sealed class StringRadixIndexTests
 
         Assert.AreEqual(1, index.PendingAdditionCount);
         Assert.AreEqual(1, index.Count);
-        CollectionAssert.AreEqual(new[] { record }, index.FindExact("Ernie").ToArray());
+        CollectionAssert.AreEqual(new[] { record }, index.FindExact<List<TestRecord>>("Ernie").ToArray());
     }
 
     [TestMethod]
@@ -559,7 +559,7 @@ public sealed class StringRadixIndexTests
 
         Assert.AreEqual(0, index.PendingAdditionCount);
         Assert.AreEqual(1, index.PendingRemovalCount);
-        Assert.IsEmpty(index.FindExact("Ernie"));
+        Assert.IsEmpty(index.FindExact<List<TestRecord>>("Ernie"));
     }
 
     [TestMethod]
@@ -574,7 +574,7 @@ public sealed class StringRadixIndexTests
         index.Remove("Ernie", removed);
         AddByName(index, pending);
 
-        CollectionAssert.AreEqual(new[] { committed, pending }, index.FindExact("Ernie").ToArray());
+        CollectionAssert.AreEqual(new[] { committed, pending }, index.FindExact<List<TestRecord>>("Ernie").ToArray());
     }
 
     [TestMethod]
@@ -589,7 +589,7 @@ public sealed class StringRadixIndexTests
         index.Remove("Ernest", removed);
         AddByName(index, pending);
 
-        CollectionAssert.AreEqual(new[] { committed, pending }, index.FindByPrefix("Er").ToArray());
+        CollectionAssert.AreEqual(new[] { committed, pending }, index.FindByPrefix<List<TestRecord>>("Er").ToArray());
     }
 
     [TestMethod]
@@ -677,7 +677,7 @@ public sealed class StringRadixIndexTests
 
         Assert.AreEqual(1, result.RemovedCount);
         Assert.AreEqual(1, result.AddedCount);
-        Assert.AreSame(replacement, index.FindExact("Ernie").Single());
+        Assert.AreSame(replacement, index.FindExact<List<TestRecord>>("Ernie").Single());
     }
 
     [TestMethod]
@@ -692,7 +692,7 @@ public sealed class StringRadixIndexTests
 
         index.Compact();
 
-        CollectionAssert.AreEquivalent(new[] { main, add }, index.FindByPrefix("Ern").ToArray());
+        CollectionAssert.AreEquivalent(new[] { main, add }, index.FindByPrefix<List<TestRecord>>("Ern").ToArray());
         Assert.AreEqual(0, index.PendingAdditionCount);
     }
 
@@ -737,7 +737,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, ernie);
 
-        var snapshot = index.FindExact("Ernie");
+        var snapshot = index.FindExact<List<TestRecord>>("Ernie");
         index.Remove("Ernie", ernie);
 
         CollectionAssert.AreEqual(new[] { ernie }, snapshot.ToArray());
@@ -750,7 +750,7 @@ public sealed class StringRadixIndexTests
         var index = CreateIndex();
         AddByName(index, ernie);
 
-        var snapshot = index.FindByPrefix("Er");
+        var snapshot = index.FindByPrefix<List<TestRecord>>("Er");
         index.Remove("Ernie", ernie);
 
         CollectionAssert.AreEqual(new[] { ernie }, snapshot.ToArray());
@@ -823,7 +823,7 @@ public sealed class StringRadixIndexTests
         AddByName(index, Enumerable.Range(0, 100).Select(id => new TestRecord(id, "Ernie")).ToArray());
 
         var readers = Enumerable.Range(0, 16)
-            .Select(_ => Task.Run(() => index.FindExact("Ernie").Count))
+            .Select(_ => Task.Run(() => index.FindExact<List<TestRecord>>("Ernie").Count))
             .ToArray();
 
         var counts = await Task.WhenAll(readers);
@@ -865,7 +865,7 @@ public sealed class StringRadixIndexTests
         Assert.AreEqual(RadixIndexMutationMode.Direct, index.MutationMode);
         Assert.AreEqual(0, index.PendingAdditionCount);
         Assert.AreEqual(0, index.PendingRemovalCount);
-        CollectionAssert.AreEqual(new[] { record }, index.FindExact(record.Name).ToArray());
+        CollectionAssert.AreEqual(new[] { record }, index.FindExact<List<TestRecord>>(record.Name).ToArray());
         Assert.AreEqual(default, index.Compact());
 
         Assert.IsTrue(index.Remove(record.Name, record));
@@ -913,7 +913,7 @@ public sealed class StringRadixIndexTests
         Assert.ThrowsExactly<ObjectDisposedException>(() => _ = index.PendingAdditionCount);
         Assert.ThrowsExactly<ObjectDisposedException>(() => _ = index.PendingRemovalCount);
         Assert.ThrowsExactly<ObjectDisposedException>(() => index.Add(null!, new TestRecord(1, "test")));
-        Assert.ThrowsExactly<ObjectDisposedException>(() => index.FindExact(null!));
+        Assert.ThrowsExactly<ObjectDisposedException>(() => index.FindExact<List<TestRecord>>(null!));
     }
 
     private static RadixIndex<string, TestRecord> CreateIndex(

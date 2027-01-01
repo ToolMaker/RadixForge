@@ -1,6 +1,10 @@
 # Module boundaries for local changes. Tests use Class.Method patterns. The
 # selector expands these against the actual MSTest methods, including data rows.
 @{
+    Results = @{
+        Files = 'ResultCollection.cs'
+        Tests = 'ResultCollectionTests.*', 'ResultCollectionAnalyzerTests.*'
+    }
     Background = @{
         Files = 'AdaptiveGramIndex.Background.cs'
         Tests = @(
@@ -52,6 +56,7 @@
     Prefix = @{
         Members = 'RadixIndex.*ByPrefix', 'RadixIndex.SlicePrefix', 'RadixIndex.ValidatePrefixLength', 'AdaptiveRadixTree.FindPrefixNode'
         Tests = @(
+            'ResultCollectionTests.*'
             'StringRadixIndexTests.*Prefix*'
             'RadixIndexTests.*Prefix*'
             'RadixIndexTests.Visitor_*'
@@ -77,6 +82,7 @@
             'Segment.EmitIfMatched', 'Segment.GetDistinctGrams'
         )
         Tests = @(
+            'ResultCollectionTests.*'
             'AdaptiveGramIndexTests.*Containing*'
             'AdaptiveGramIndexTests.Cancellation_*'
             'AdaptiveGramIndexTests.RandomizedMutations_*'
@@ -104,6 +110,7 @@
         )
         Files = 'RadixKeyRange.cs'
         Tests = @(
+            'ResultCollectionTests.*'
             'RadixIndexRangeTests.*'
             'PostingAndRangeRegressionTests.RangeRanks_*'
             'PostingAndRangeRegressionTests.WideBranches_*'
@@ -121,6 +128,7 @@
         )
         Includes = 'Range', 'CaseFolding'
         Tests = @(
+            'ResultCollectionTests.*'
             'RadixIndexTests.*'
             'StringRadixIndexTests.*'
             'RadixIndexStressTests.*'
@@ -136,6 +144,7 @@
     # always exercise both, leaving exhaustive validation to package builds.
     Shared = @{
         Tests = @(
+            'ResultCollectionTests.*'
             'AdaptiveGramIndexTests.RandomizedMutations_*'
             'RadixIndexStressTests.RandomizedOperations_*'
             'RadixIndexRangeTests.RandomizedRanges_*'

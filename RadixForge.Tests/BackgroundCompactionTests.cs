@@ -57,8 +57,8 @@ public sealed class BackgroundCompactionTests
             Assert.IsFalse(index.AnyContaining("snapshot"));
             Assert.IsFalse(index.AnyContaining("temp"));
             Assert.AreEqual("edited twice", index.TryGetText(7, out var text) ? text : null);
-            Assert.AreEqual(31, index.FindContaining("restored").Single());
-            CollectionAssert.AreEquivalent(new[] { 811, 812 }, index.FindContaining("last").ToArray());
+            Assert.AreEqual(31, index.FindContaining<List<int>>("restored").Single());
+            CollectionAssert.AreEquivalent(new[] { 811, 812 }, index.FindContaining<List<int>>("last").ToArray());
             Assert.AreEqual(509, index.CountContaining("original"));
         }
     }
@@ -81,7 +81,7 @@ public sealed class BackgroundCompactionTests
             second = index.CompactAsync();
             Assert.AreNotSame(first, second);
             Assert.AreSame(second, index.CompactAsync());
-            Assert.AreSame(replacement, index.FindContaining("new").Single());
+            Assert.AreSame(replacement, index.FindContaining<List<string>>("new").Single());
             index.Remove("row-10");
             index.Upsert("Row-11", "other");
             await Assert.ThrowsExactlyAsync<TaskCanceledException>(async () =>
@@ -94,8 +94,8 @@ public sealed class BackgroundCompactionTests
         }
 
         await Task.WhenAll(first, second).WaitAsync(Timeout);
-        Assert.AreSame(replacement, index.FindContaining("new").Single());
-        Assert.AreEqual("Row-11", index.FindContaining("other").Single());
+        Assert.AreSame(replacement, index.FindContaining<List<string>>("new").Single());
+        Assert.AreEqual("Row-11", index.FindContaining<List<string>>("other").Single());
         Assert.IsFalse(index.AnyContaining("snapshot"));
         Assert.AreEqual(1023, index.Count);
         Assert.AreEqual(0, index.PendingMutationCount);
@@ -180,7 +180,7 @@ public sealed class BackgroundCompactionTests
 
         await Task.WhenAll(obsolete, latest).WaitAsync(Timeout);
         Assert.AreEqual(clear ? 1 : 512, index.Count);
-        Assert.AreEqual(1, index.FindContaining("latest").Single());
+        Assert.AreEqual(1, index.FindContaining<List<int>>("latest").Single());
         Assert.AreEqual(clear ? 0 : 1, index.CountContaining("newer"));
         Assert.AreEqual(0, index.PendingMutationCount);
     }
@@ -208,7 +208,7 @@ public sealed class BackgroundCompactionTests
         Assert.IsNull(index.LastBackgroundCompactionError);
         Assert.AreEqual(0, index.PendingMutationCount);
         Assert.AreEqual(1, index.Count);
-        Assert.AreEqual(17, index.FindContaining("current").Single());
+        Assert.AreEqual(17, index.FindContaining<List<int>>("current").Single());
     }
 
     [TestMethod]

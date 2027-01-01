@@ -283,19 +283,47 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
         _lock.Dispose();
     }
 
-    /// <summary>Returns a snapshot of items whose strings contain the substring.</summary>
-    /// <remarks>Result order is unspecified.</remarks>
-    public IReadOnlyList<TItem> FindContaining(
+    /// <summary>Collects all substring matches in a new collection. Result order is unspecified.</summary>
+    public TCollection FindContaining<TCollection>(string substring)
+        where TCollection : class, ICollection<TItem>, new()
+        => FindContaining<TCollection>(substring, int.MaxValue, default);
+
+    /// <summary>Collects up to the indicated number of matches before any deduplication by the destination.</summary>
+    public TCollection FindContaining<TCollection>(string substring, int maxResults)
+        where TCollection : class, ICollection<TItem>, new()
+        => FindContaining<TCollection>(substring, maxResults, default);
+
+    /// <summary>Collects all substring matches, observing cancellation during the search.</summary>
+    public TCollection FindContaining<TCollection>(string substring, CancellationToken cancellationToken)
+        where TCollection : class, ICollection<TItem>, new()
+        => FindContaining<TCollection>(substring, int.MaxValue, cancellationToken);
+
+    /// <summary>Collects substring matches in a new collection of the requested type.</summary>
+    /// <remarks>Order is unspecified. The limit counts matches before any deduplication by the destination.</remarks>
+    public TCollection FindContaining<TCollection>(string substring, int maxResults, CancellationToken cancellationToken)
+        where TCollection : class, ICollection<TItem>, new()
+        => FindContaining(substring, ResultCollection<TItem>.Create<TCollection>, maxResults, cancellationToken);
+
+    /// <summary>Collects substring matches in the collection returned by the factory.</summary>
+    /// <remarks>
+    /// The factory receives a capacity hint and must return a fresh, empty, writable collection.
+    /// The factory and collection can run under a read lock and must not reenter this index.
+    /// The limit counts matches before any deduplication by the destination.
+    /// </remarks>
+    public TCollection FindContaining<TCollection>(
         string substring,
+        Func<int, TCollection> collectionFactory,
         int maxResults = int.MaxValue,
         CancellationToken cancellationToken = default)
+        where TCollection : class, ICollection<TItem>
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(substring);
+        ArgumentNullException.ThrowIfNull(collectionFactory);
         ArgumentOutOfRangeException.ThrowIfNegative(maxResults);
         if (maxResults == 0)
         {
-            return Array.Empty<TItem>();
+            return ResultCollection<TItem>.GetEmpty(collectionFactory, 0);
         }
 
         _lock.EnterReadLock();
@@ -304,7 +332,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
             var initialCapacity = substring.Length == IndexedGramLength && _tombstones.Count == 0
                 ? 0
                 : Math.Min(Math.Min(_count, maxResults), 256);
-            var results = new List<TItem>(initialCapacity);
+            var results = ResultCollection<TItem>.GetEmpty(collectionFactory, initialCapacity);
             SearchVisibleCore(
                 substring,
                 maxResults,
@@ -701,7 +729,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
     private int SearchVisibleCore(
         string substring,
         int maxResults,
-        List<TItem>? results,
+        ICollection<TItem>? results,
         Action<TItem>? visitor,
         CancellationToken cancellationToken)
     {
@@ -1145,7 +1173,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
             HiddenSlots tombstones,
             double scanFallbackRatio,
             int maxResults,
-            List<TItem>? results,
+            ICollection<TItem>? results,
             Action<TItem>? visitor,
             CancellationToken cancellationToken)
         {
@@ -1193,7 +1221,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
             HiddenSlots tombstones,
             double scanFallbackRatio,
             int maxResults,
-            List<TItem>? results,
+            ICollection<TItem>? results,
             Action<TItem>? visitor,
             CancellationToken cancellationToken)
         {
@@ -1251,7 +1279,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
             Posting posting,
             HiddenSlots tombstones,
             int limit,
-            List<TItem>? results,
+            ICollection<TItem>? results,
             Action<TItem>? visitor,
             CancellationToken cancellationToken)
         {
@@ -1264,7 +1292,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
                     return size;
                 }
 
-                results?.EnsureCapacity(size);
+                ResultCollection<TItem>.EnsureCapacity(results, size);
             }
 
             // A bounded count can finish from the worst possible overlap.
@@ -1540,7 +1568,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
             int slot,
             string substring,
             HiddenSlots tombstones,
-            List<TItem>? results,
+            ICollection<TItem>? results,
             Action<TItem>? visitor)
         {
             if (tombstones.Contains(slot)
@@ -1558,7 +1586,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
             string substring,
             HiddenSlots tombstones,
             int maxResults,
-            List<TItem>? results,
+            ICollection<TItem>? results,
             Action<TItem>? visitor,
             CancellationToken cancellationToken)
         {
@@ -1631,7 +1659,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
             ReadOnlySpan<Posting> postings,
             int shortestIndex,
             HiddenSlots tombstones,
-            List<TItem>? results,
+            ICollection<TItem>? results,
             Action<TItem>? visitor,
             CancellationToken cancellationToken)
         {
@@ -1679,7 +1707,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
             double scanFallbackRatio,
             HiddenSlots tombstones,
             int maxResults,
-            List<TItem>? results,
+            ICollection<TItem>? results,
             Action<TItem>? visitor,
             CancellationToken cancellationToken)
         {
@@ -1783,7 +1811,7 @@ public sealed partial class AdaptiveGramIndex<TItem> : IDisposable
             double scanFallbackRatio,
             HiddenSlots tombstones,
             int maxResults,
-            List<TItem>? results,
+            ICollection<TItem>? results,
             Action<TItem>? visitor,
             CancellationToken cancellationToken)
         {

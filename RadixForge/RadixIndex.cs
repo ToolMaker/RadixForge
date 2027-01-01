@@ -5,6 +5,9 @@
 //
 // https://github.com/ToolMaker/RadixForge
 
+using System.Buffers;
+using System.Runtime.CompilerServices;
+
 namespace RadixForge;
 
 /// <summary>
@@ -324,45 +327,100 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         return EnumerateVisible(encoded[..encodedPrefixLength], includeDescendants: true);
     }
 
-    /// <summary>Returns a snapshot of values matching an encoded key prefix.</summary>
-    public IReadOnlyList<TItem> FindByPrefix(TKey prefix)
+    /// <summary>Collects values matching an encoded key prefix in a new collection of the requested type.</summary>
+    /// <remarks>A list retains duplicates. A set applies its own equality rules. Collection code runs under the read lock and must not reenter this index.</remarks>
+    public TCollection FindByPrefix<TCollection>(TKey prefix)
+        where TCollection : class, ICollection<TItem>, new()
+        => FindByPrefix(prefix, ResultCollection<TItem>.Create<TCollection>);
+
+    /// <summary>Collects values matching an encoded key prefix in the collection returned by the factory.</summary>
+    /// <remarks>
+    /// The factory receives the visible match count before deduplication and must return a fresh, empty,
+    /// writable collection. The factory and collection run under the read lock and must not reenter this index.
+    /// </remarks>
+    public TCollection FindByPrefix<TCollection>(
+        TKey prefix,
+        Func<int, TCollection> collectionFactory)
+        where TCollection : class, ICollection<TItem>
     {
         ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(collectionFactory);
         ArgumentNullException.ThrowIfNull(prefix);
         Span<byte> stackBuffer = stackalloc byte[StackKeyBufferSize];
         using var encoded = new RadixEncodedKeyBuffer<TKey>(_keyCodec, prefix, stackBuffer);
-        return FindSnapshot(encoded.Bytes, includeDescendants: true);
+        return FindSnapshot(encoded.Bytes, includeDescendants: true, collectionFactory);
     }
 
-    /// <summary>Returns a snapshot matching a byte-length prefix of an encoded key.</summary>
-    public IReadOnlyList<TItem> FindByPrefix(TKey key, int encodedPrefixLength)
+    /// <summary>Collects values matching a byte-length prefix of an encoded key in a new collection of the requested type.</summary>
+    /// <remarks>A list retains duplicates. A set applies its own equality rules. Collection code runs under the read lock and must not reenter this index.</remarks>
+    public TCollection FindByPrefix<TCollection>(TKey key, int encodedPrefixLength)
+        where TCollection : class, ICollection<TItem>, new()
+        => FindByPrefix(key, encodedPrefixLength, ResultCollection<TItem>.Create<TCollection>);
+
+    /// <summary>Collects values matching a byte-length prefix of an encoded key in the collection returned by the factory.</summary>
+    /// <remarks>
+    /// The factory receives the visible match count before deduplication and must return a fresh, empty,
+    /// writable collection. The factory and collection run under the read lock and must not reenter this index.
+    /// </remarks>
+    public TCollection FindByPrefix<TCollection>(
+        TKey key,
+        int encodedPrefixLength,
+        Func<int, TCollection> collectionFactory)
+        where TCollection : class, ICollection<TItem>
     {
         ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(collectionFactory);
         ArgumentNullException.ThrowIfNull(key);
         Span<byte> stackBuffer = stackalloc byte[StackKeyBufferSize];
         using var encoded = new RadixEncodedKeyBuffer<TKey>(_keyCodec, key, stackBuffer);
         return FindSnapshot(
             SlicePrefix(encoded.Bytes, encodedPrefixLength),
-            includeDescendants: true);
+            includeDescendants: true,
+            collectionFactory);
     }
 
-    /// <summary>Returns a snapshot of values exactly matching the supplied key.</summary>
-    public IReadOnlyList<TItem> FindExact(TKey key)
+    /// <summary>Collects values matching the supplied key exactly in a new collection of the requested type.</summary>
+    /// <remarks>A list retains duplicates. A set applies its own equality rules. Collection code runs under the read lock and must not reenter this index.</remarks>
+    public TCollection FindExact<TCollection>(TKey key)
+        where TCollection : class, ICollection<TItem>, new()
+        => FindExact(key, ResultCollection<TItem>.Create<TCollection>);
+
+    /// <summary>Collects values matching the supplied key exactly in the collection returned by the factory.</summary>
+    /// <remarks>
+    /// The factory receives the visible match count before deduplication and must return a fresh, empty,
+    /// writable collection. The factory and collection run under the read lock and must not reenter this index.
+    /// </remarks>
+    public TCollection FindExact<TCollection>(
+        TKey key,
+        Func<int, TCollection> collectionFactory)
+        where TCollection : class, ICollection<TItem>
     {
         ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(collectionFactory);
         ArgumentNullException.ThrowIfNull(key);
         Span<byte> stackBuffer = stackalloc byte[StackKeyBufferSize];
         using var encoded = new RadixEncodedKeyBuffer<TKey>(_keyCodec, key, stackBuffer);
-        return FindSnapshot(encoded.Bytes, includeDescendants: false);
+        return FindSnapshot(encoded.Bytes, includeDescendants: false, collectionFactory);
     }
 
-    /// <summary>
-    /// Returns a snapshot of values whose encoded keys fall within the supplied range.
-    /// </summary>
-    /// <remarks>Snapshot result order is not guaranteed unless an item comparer was supplied.</remarks>
-    public IReadOnlyList<TItem> FindInRange(RadixKeyRange<TKey> range)
+    /// <summary>Collects values in the supplied range in a new collection of the requested type.</summary>
+    /// <remarks>A list retains duplicates. A set applies its own equality rules. Collection code runs under the read lock and must not reenter this index.</remarks>
+    public TCollection FindInRange<TCollection>(RadixKeyRange<TKey> range)
+        where TCollection : class, ICollection<TItem>, new()
+        => FindInRange(range, ResultCollection<TItem>.Create<TCollection>);
+
+    /// <summary>Collects values in the supplied range in the collection returned by the factory.</summary>
+    /// <remarks>
+    /// The factory receives the visible match count before deduplication and must return a fresh, empty,
+    /// writable collection. The factory and collection run under the read lock and must not reenter this index.
+    /// </remarks>
+    public TCollection FindInRange<TCollection>(
+        RadixKeyRange<TKey> range,
+        Func<int, TCollection> collectionFactory)
+        where TCollection : class, ICollection<TItem>
     {
         ThrowIfDisposed();
+        ArgumentNullException.ThrowIfNull(collectionFactory);
         Span<byte> lowerStackBuffer = stackalloc byte[StackKeyBufferSize];
         Span<byte> upperStackBuffer = stackalloc byte[StackKeyBufferSize];
         using var lowerEncoded = range.HasLowerBound
@@ -372,7 +430,7 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
             ? new RadixEncodedKeyBuffer<TKey>(_keyCodec, range.UpperBound, upperStackBuffer)
             : default;
         ValidateEncodedRange(range, lowerEncoded.Bytes, upperEncoded.Bytes);
-        return FindRangeSnapshot(range, lowerEncoded.Bytes, upperEncoded.Bytes);
+        return FindRangeSnapshot(range, lowerEncoded.Bytes, upperEncoded.Bytes, collectionFactory);
     }
 
     /// <summary>Removes one visible matching value from the supplied key.</summary>
@@ -489,11 +547,6 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
 
     internal static int VisibleCount(int committed, int added, int removed)
         => checked((int)((long)committed + added - removed));
-
-    // Snapshots first collect committed values, remove hidden entries, then
-    // append additions. The two pre-filter totals are never held together.
-    internal static int SnapshotCapacity(int committed, int added, int removed)
-        => Math.Max(committed, VisibleCount(committed, added, removed));
 
     private void EnsureCanAdd(int additions)
     {
@@ -679,12 +732,16 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         }
     }
 
-    private IReadOnlyList<TItem> FindSnapshot(ReadOnlySpan<byte> key, bool includeDescendants)
+    private TCollection FindSnapshot<TCollection>(
+        ReadOnlySpan<byte> key,
+        bool includeDescendants,
+        Func<int, TCollection> collectionFactory)
+        where TCollection : class, ICollection<TItem>
     {
         _lock.EnterReadLock();
         try
         {
-            return FindSnapshotCore(key, includeDescendants);
+            return FindSnapshotCore(key, includeDescendants, collectionFactory);
         }
         finally
         {
@@ -692,51 +749,170 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         }
     }
 
-    private IReadOnlyList<TItem> FindSnapshotCore(ReadOnlySpan<byte> key, bool includeDescendants)
+    private TCollection FindSnapshotCore<TCollection>(
+        ReadOnlySpan<byte> key,
+        bool includeDescendants,
+        Func<int, TCollection> collectionFactory)
+        where TCollection : class, ICollection<TItem>
     {
         var main = _mainTree.Select(key, includeDescendants);
-        var mainCount = main.Count;
-        if (_mutationMode == RadixIndexMutationMode.Direct)
+        var buffered = _mutationMode == RadixIndexMutationMode.Buffered;
+        return Collect(
+            main,
+            buffered ? _addTree.Select(key, includeDescendants) : default,
+            buffered ? _removeTree.Select(key, includeDescendants) : default,
+            collectionFactory,
+            orderedExact: !buffered && !includeDescendants);
+    }
+
+    private TCollection FindRangeSnapshot<TCollection>(
+        RadixKeyRange<TKey> range,
+        ReadOnlySpan<byte> lowerBound,
+        ReadOnlySpan<byte> upperBound,
+        Func<int, TCollection> collectionFactory)
+        where TCollection : class, ICollection<TItem>
+    {
+        _lock.EnterReadLock();
+        try
         {
-            if (mainCount == 0)
-            {
-                return Array.Empty<TItem>();
-            }
+            return FindRangeSnapshotCore(range, lowerBound, upperBound, collectionFactory);
+        }
+        finally
+        {
+            _lock.ExitReadLock();
+        }
+    }
 
-            var directResults = new List<TItem>(mainCount);
-            main.CopyTo(new(directResults));
-            if (_itemComparer is not null && (includeDescendants || !StrictlyOrdered(directResults, _itemComparer)))
-            {
-                directResults.Sort(_itemComparer);
-            }
+    private TCollection FindRangeSnapshotCore<TCollection>(
+        RadixKeyRange<TKey> range,
+        ReadOnlySpan<byte> lowerBound,
+        ReadOnlySpan<byte> upperBound,
+        Func<int, TCollection> collectionFactory)
+        where TCollection : class, ICollection<TItem>
+    {
+        var buffered = _mutationMode == RadixIndexMutationMode.Buffered;
+        return Collect(
+            new RangeSelection(_mainTree, range, lowerBound, upperBound),
+            buffered ? new RangeSelection(_addTree, range, lowerBound, upperBound) : default,
+            buffered ? new RangeSelection(_removeTree, range, lowerBound, upperBound) : default,
+            collectionFactory,
+            orderedExact: false);
+    }
 
-            return directResults;
+    private readonly ref struct RangeSelection(
+        AdaptiveRadixTree<TItem> tree,
+        RadixKeyRange<TKey> range,
+        ReadOnlySpan<byte> lower,
+        ReadOnlySpan<byte> upper) : AdaptiveRadixTree<TItem>.ISelection
+    {
+        private readonly ReadOnlySpan<byte> _lower = lower;
+        private readonly ReadOnlySpan<byte> _upper = upper;
+
+        public int Count { get; } = GetRangeCount(tree, range, lower, upper);
+
+        public void CopyTo(AdaptiveRadixTree<TItem>.ValueSink sink)
+            => VisitTreeRange(tree, range, _lower, _upper, sink);
+    }
+
+    private TCollection Collect<TSelection, TCollection>(
+        TSelection main,
+        TSelection additions,
+        TSelection removals,
+        Func<int, TCollection> collectionFactory,
+        bool orderedExact)
+        where TSelection : struct, AdaptiveRadixTree<TItem>.ISelection, allows ref struct
+        where TCollection : class, ICollection<TItem>
+    {
+        var count = VisibleCount(main.Count, additions.Count, removals.Count);
+        var results = ResultCollection<TItem>.GetEmpty(collectionFactory, count);
+        if (count == 0)
+        {
+            return results;
         }
 
-        var additions = _addTree.Select(key, includeDescendants);
-        var addCount = additions.Count;
-        if (mainCount == 0 && addCount == 0)
+        if (_itemComparer is not null && count > 1 && results.GetType() != typeof(List<TItem>))
         {
-            return Array.Empty<TItem>();
+            CopySorted(main, additions, removals, count, results);
+            return results;
         }
 
-        var removals = _removeTree.Select(key, includeDescendants);
-        var results = new List<TItem>(SnapshotCapacity(mainCount, addCount, removals.Count));
-        main.CopyTo(new(results));
-        if (removals.Count > 0)
+        CopyVisible(main, additions, removals, new(results));
+        if (_itemComparer is not null && results is List<TItem> list
+            && (!orderedExact || !StrictlyOrdered(list, _itemComparer)))
         {
-            var removed = new List<TItem>(removals.Count);
-            removals.CopyTo(new(removed));
-            FilterRemovedValues(results, removed);
-        }
-
-        additions.CopyTo(new(results));
-        if (_itemComparer is not null)
-        {
-            results.Sort(_itemComparer);
+            list.Sort(_itemComparer);
         }
 
         return results;
+    }
+
+    private void CopyVisible<TSelection>(
+        TSelection main,
+        TSelection additions,
+        TSelection removals,
+        AdaptiveRadixTree<TItem>.ValueSink sink)
+        where TSelection : struct, AdaptiveRadixTree<TItem>.ISelection, allows ref struct
+    {
+        if (removals.Count == 0)
+        {
+            main.CopyTo(sink);
+        }
+        else
+        {
+            // A set can collapse duplicate values. Resolve the index's removal
+            // multiplicities before the destination applies its own equality.
+            CopySurvivors(main, removals, sink);
+        }
+
+        if (additions.Count > 0)
+        {
+            additions.CopyTo(sink);
+        }
+    }
+
+    private void CopySurvivors<TSelection>(
+        TSelection main,
+        TSelection removals,
+        AdaptiveRadixTree<TItem>.ValueSink sink)
+        where TSelection : struct, AdaptiveRadixTree<TItem>.ISelection, allows ref struct
+    {
+        var removed = new RadixValueMultiset<TItem>(_itemEqualityComparer, removals.Count);
+        removals.CopyTo(new(removed.Add));
+        main.CopyTo(new(value =>
+        {
+            if (!removed.TryTake(value))
+            {
+                sink.Add(value);
+            }
+        }));
+    }
+
+    // Arbitrary collections cannot be sorted in place. With an explicit
+    // item comparer, supply values in the same order as the list snapshot.
+    private void CopySorted<TSelection>(
+        TSelection main,
+        TSelection additions,
+        TSelection removals,
+        int count,
+        ICollection<TItem> results)
+        where TSelection : struct, AdaptiveRadixTree<TItem>.ISelection, allows ref struct
+    {
+        var buffer = ArrayPool<TItem>.Shared.Rent(count);
+        try
+        {
+            var written = 0;
+            CopyVisible(main, additions, removals, new(value => buffer[written++] = value));
+            var sorted = buffer.AsSpan(0, written);
+            sorted.Sort(_itemComparer);
+            foreach (var value in sorted)
+            {
+                results.Add(value);
+            }
+        }
+        finally
+        {
+            ArrayPool<TItem>.Shared.Return(buffer, RuntimeHelpers.IsReferenceOrContainsReferences<TItem>());
+        }
     }
 
     // An exact node already maintains comparer order. Keep the original
@@ -752,70 +928,6 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         }
 
         return true;
-    }
-
-    private IReadOnlyList<TItem> FindRangeSnapshot(
-        RadixKeyRange<TKey> range,
-        ReadOnlySpan<byte> lowerBound,
-        ReadOnlySpan<byte> upperBound)
-    {
-        _lock.EnterReadLock();
-        try
-        {
-            return FindRangeSnapshotCore(range, lowerBound, upperBound);
-        }
-        finally
-        {
-            _lock.ExitReadLock();
-        }
-    }
-
-    private IReadOnlyList<TItem> FindRangeSnapshotCore(
-        RadixKeyRange<TKey> range,
-        ReadOnlySpan<byte> lowerBound,
-        ReadOnlySpan<byte> upperBound)
-    {
-        var mainCount = GetRangeCount(_mainTree, range, lowerBound, upperBound);
-        if (_mutationMode == RadixIndexMutationMode.Direct)
-        {
-            if (mainCount == 0)
-            {
-                return Array.Empty<TItem>();
-            }
-
-            var directResults = new List<TItem>(mainCount);
-            VisitTreeRange(_mainTree, range, lowerBound, upperBound, new(directResults));
-            if (_itemComparer is not null)
-            {
-                directResults.Sort(_itemComparer);
-            }
-
-            return directResults;
-        }
-
-        var addCount = GetRangeCount(_addTree, range, lowerBound, upperBound);
-        if (mainCount == 0 && addCount == 0)
-        {
-            return Array.Empty<TItem>();
-        }
-
-        var removedCount = GetRangeCount(_removeTree, range, lowerBound, upperBound);
-        var results = new List<TItem>(SnapshotCapacity(mainCount, addCount, removedCount));
-        VisitTreeRange(_mainTree, range, lowerBound, upperBound, new(results));
-        if (removedCount > 0)
-        {
-            var removed = new List<TItem>(removedCount);
-            VisitTreeRange(_removeTree, range, lowerBound, upperBound, new(removed));
-            FilterRemovedValues(results, removed);
-        }
-
-        VisitTreeRange(_addTree, range, lowerBound, upperBound, new(results));
-        if (_itemComparer is not null)
-        {
-            results.Sort(_itemComparer);
-        }
-
-        return results;
     }
 
     private static int GetCount(
@@ -852,50 +964,6 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
             range.IncludeUpperBound,
             sink);
 
-    private void FilterRemovedValues(List<TItem> values, List<TItem> removals)
-    {
-        var removedCount = removals.Count;
-        if (removedCount < 16)
-        {
-            foreach (var removed in removals)
-            {
-                TryRemoveFirstMatch(values, removed);
-            }
-
-            return;
-        }
-
-        var removalCounts = new RadixValueMultiset<TItem>(
-            _itemEqualityComparer,
-            removedCount);
-        foreach (var removed in removals)
-        {
-            removalCounts.Add(removed);
-        }
-
-        var writeIndex = 0;
-        for (var readIndex = 0; readIndex < values.Count; readIndex++)
-        {
-            var value = values[readIndex];
-            if (removalCounts.TryTake(value))
-            {
-                continue;
-            }
-
-            if (writeIndex != readIndex)
-            {
-                values[writeIndex] = value;
-            }
-
-            writeIndex++;
-        }
-
-        if (writeIndex < values.Count)
-        {
-            values.RemoveRange(writeIndex, values.Count - writeIndex);
-        }
-    }
-
     private static ReadOnlySpan<byte> SlicePrefix(
         ReadOnlySpan<byte> encoded,
         int encodedPrefixLength)
@@ -906,22 +974,6 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
 
     private void ThrowIfDisposed()
         => ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-
-    private bool TryRemoveFirstMatch(List<TItem> values, TItem value)
-    {
-        for (var index = 0; index < values.Count; index++)
-        {
-            if (!_itemEqualityComparer.Equals(values[index], value))
-            {
-                continue;
-            }
-
-            values.RemoveAt(index);
-            return true;
-        }
-
-        return false;
-    }
 
     private static void ValidatePrefixLength(int encodedLength, int encodedPrefixLength)
     {
@@ -954,7 +1006,7 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         bool includeDescendants,
         Action<TItem> visitor)
     {
-        IReadOnlyList<TItem>? snapshot = null;
+        List<TItem> snapshot;
         _lock.EnterReadLock();
         try
         {
@@ -963,7 +1015,7 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
                 return _mainTree.VisitMatching(key, includeDescendants, new(visitor));
             }
 
-            snapshot = FindSnapshotCore(key, includeDescendants);
+            snapshot = FindSnapshotCore(key, includeDescendants, ResultCollection<TItem>.Create<List<TItem>>);
         }
         finally
         {
@@ -984,7 +1036,7 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
         ReadOnlySpan<byte> upperBound,
         Action<TItem> visitor)
     {
-        IReadOnlyList<TItem>? snapshot = null;
+        List<TItem> snapshot;
         _lock.EnterReadLock();
         try
         {
@@ -998,7 +1050,7 @@ public sealed class RadixIndex<TKey, TItem> : IDisposable
                     new(visitor));
             }
 
-            snapshot = FindRangeSnapshotCore(range, lowerBound, upperBound);
+            snapshot = FindRangeSnapshotCore(range, lowerBound, upperBound, ResultCollection<TItem>.Create<List<TItem>>);
         }
         finally
         {

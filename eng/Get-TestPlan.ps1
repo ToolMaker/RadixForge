@@ -100,6 +100,7 @@ foreach ($inputPath in $Paths) {
         continue
     }
     # Benchmarks and their packages are independent consumers of the library.
+    if ($path -like 'RadixForge.Analyzers/*') { Add-TestArea Results; continue }
     if ($path -like 'RadixForge.Benchmarks/*') { continue }
     if ($path -like 'RadixForge/*.cs') {
         if (Test-Path -LiteralPath (Join-Path $root $path)) { throw "Register '$path' in eng/TestAreas.psd1." }

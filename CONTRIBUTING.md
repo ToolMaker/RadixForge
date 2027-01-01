@@ -57,7 +57,7 @@ and runs before the build in CI.
 Pull requests and pushes to main check formatting, build the solution, check
 the mapping and run affected unit tests. A manual CI dispatch validates a
 complete package without publishing. A matching GitHub release runs every
-test in the solution without a filter, all six adapter and benchmark validators
+test in the solution without a filter, all four adapter and benchmark validators
 and a deterministic substring comparison with a direct ordinal scan. It then
 packages the library separately and verifies a clean consumer before publishing.
 

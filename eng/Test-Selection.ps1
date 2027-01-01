@@ -30,7 +30,7 @@ function Test-BodyEdit([string] $Path, [string] $Method, [string] $Area) {
     $content = [IO.File]::ReadAllText((Join-Path $root $Path))
     $syntax = [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree]::ParseText($content)
     $node = $syntax.GetRoot().DescendantNodes() | Where-Object {
-        $_ -is [Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax] -and $_.Identifier.ValueText -eq $Method
+        $_ -is [Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax] -and $_.Identifier.ValueText -eq $Method -and $_.Body
     } | Select-Object -First 1
     if (!$node.Body) { throw "No body for $Method in $Path." }
     $before = $content.Insert($node.Body.SpanStart + 1, ' /* test */ ')

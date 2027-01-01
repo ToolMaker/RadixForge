@@ -49,7 +49,7 @@ public class RadixForgeCaseInsensitiveQueryBenchmarks
         var count = 0;
         foreach (var exact in _exactHits)
         {
-            count += _index.FindExact(exact).Count;
+            count += _index.FindExact<List<string>>(exact).Count;
         }
 
         return count;
@@ -73,7 +73,7 @@ public class RadixForgeCaseInsensitiveQueryBenchmarks
         var count = 0;
         foreach (var prefix in _selectivePrefixes)
         {
-            count += _index.FindByPrefix(prefix).Count;
+            count += _index.FindByPrefix<List<string>>(prefix).Count;
         }
 
         return count;

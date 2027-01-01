@@ -1,5 +1,12 @@
 # Release checklist
 
+## Version 10.8.0 explicit collection results
+
+1. Check the five intentional removals and the public generic replacements. Confirm that the analyzer runs in a clean C# consumer and carries no runtime dependencies.
+2. Run locked restore, Release build, formatting, headers, test selection, all unit tests and the five remaining independent validations.
+3. Validate the local package, symbols and ownership notices. Check the release commit on GitHub and permit only the exact additional tag v10.8.0 in the NuGet environment.
+4. Verify publication, signatures and a fresh registry install. Mark the release as breaking for existing callers.
+
 ## Version 10.7.0 indexing improvements
 
 1. Check headers, locked restore, formatting, Release build, test selection,

@@ -84,7 +84,7 @@ public sealed class CompactionPolicyTests
             foreach (var needle in new[] { "common", "entry-", "zzz", "mixed", "\0sh", "shared", "text", "a", "" })
             {
                 var matches = data.Where(x => x.Value.Contains(needle, StringComparison.Ordinal)).Select(x => x.Key);
-                CollectionAssert.AreEquivalent(matches.ToArray(), index.FindContaining(needle).ToArray());
+                CollectionAssert.AreEquivalent(matches.ToArray(), index.FindContaining<List<int>>(needle).ToArray());
             }
         }
     }
@@ -142,7 +142,7 @@ public sealed class CompactionPolicyTests
                     .Select(row => row.Key).ToArray();
                 Assert.AreEqual(expected.Length, index.CountContaining(needle));
                 Assert.AreEqual(expected.Length != 0, index.AnyContaining(needle));
-                CollectionAssert.AreEquivalent(expected, index.FindContaining(needle).ToArray());
+                CollectionAssert.AreEquivalent(expected, index.FindContaining<List<int>>(needle).ToArray());
             }
         }
     }
@@ -167,13 +167,13 @@ public sealed class CompactionPolicyTests
 
         index.Compact();
         Assert.AreEqual(1, index.CountContaining("abcde"));
-        Assert.AreEqual(0, index.FindContaining("abcde", 1).Single());
+        Assert.AreEqual(0, index.FindContaining<List<int>>("abcde", 1).Single());
         index.Upsert(0, "abc-bcd-cde");
         Assert.IsFalse(index.AnyContaining("abcde"));
         index.Upsert(31, "abcde");
-        Assert.AreEqual(31, index.FindContaining("abcde").Single());
+        Assert.AreEqual(31, index.FindContaining<List<int>>("abcde").Single());
         index.Compact();
-        Assert.AreEqual(31, index.FindContaining("abcde").Single());
+        Assert.AreEqual(31, index.FindContaining<List<int>>("abcde").Single());
     }
 
     [TestMethod]
@@ -236,13 +236,13 @@ public sealed class CompactionPolicyTests
                     .Select(row => row.Key).ToHashSet();
                 Assert.AreEqual(expected.Count, index.CountContaining(query), query);
                 Assert.AreEqual(expected.Count != 0, index.AnyContaining(query), query);
-                var found = index.FindContaining(query);
+                var found = index.FindContaining<List<int>>(query);
                 Assert.HasCount(expected.Count, found, query);
                 Assert.IsTrue(expected.SetEquals(found), query);
                 var visited = new HashSet<int>();
                 Assert.AreEqual(17, index.VisitContaining(query, key => Assert.IsTrue(visited.Add(key)), 17));
                 Assert.IsTrue(visited.IsSubsetOf(expected), query);
-                Assert.IsTrue(index.FindContaining(query, 11).All(expected.Contains), query);
+                Assert.IsTrue(index.FindContaining<List<int>>(query, 11).All(expected.Contains), query);
             }
         }
     }

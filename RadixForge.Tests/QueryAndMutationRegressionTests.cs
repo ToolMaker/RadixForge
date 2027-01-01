@@ -28,12 +28,12 @@ public sealed class QueryAndMutationRegressionTests
         index.Compact();
         Assert.AreSame(comparer, PostingComparer(index));
         Assert.AreEqual(1023, index.CountContaining("\u0000\ud800A"));
-        Assert.AreEqual(7, index.FindContaining("\ud800B\0").Single());
+        Assert.AreEqual(7, index.FindContaining<List<int>>("\ud800B\0").Single());
 
         index.Upsert(42, "new text");
         await index.CompactAsync().WaitAsync(TimeSpan.FromSeconds(10));
         Assert.AreSame(comparer, PostingComparer(index));
-        Assert.AreEqual(42, index.FindContaining("new text").Single());
+        Assert.AreEqual(42, index.FindContaining<List<int>>("new text").Single());
         index.Clear();
         Assert.AreSame(comparer, PostingComparer(index));
     }
@@ -52,7 +52,7 @@ public sealed class QueryAndMutationRegressionTests
         Assert.ThrowsExactly<InvalidOperationException>(() => index.Upsert(1, "replacement"));
         Assert.AreEqual(pending, index.PendingMutationCount);
         Assert.AreEqual(2, index.Count);
-        Assert.HasCount(2, index.FindContaining(""));
+        Assert.HasCount(2, index.FindContaining<List<int>>(""));
         Assert.IsTrue(index.TryGetText(1, out var text));
         Assert.AreEqual("initial value", text);
         Assert.IsTrue(index.AnyContaining("initial"));
@@ -94,8 +94,7 @@ public sealed class QueryAndMutationRegressionTests
     {
         Assert.AreEqual(int.MaxValue, RadixIndex<int, int>.VisibleCount(int.MaxValue, 1, 1));
         Assert.AreEqual(1, RadixIndex<int, int>.VisibleCount(int.MaxValue, 1, int.MaxValue));
-        Assert.AreEqual(int.MaxValue, RadixIndex<int, int>.SnapshotCapacity(int.MaxValue, 1, int.MaxValue));
-        Assert.AreEqual(200, RadixIndex<int, int>.SnapshotCapacity(100, 125, 25));
+        Assert.AreEqual(200, RadixIndex<int, int>.VisibleCount(100, 125, 25));
         Assert.ThrowsExactly<OverflowException>(() => RadixIndex<int, int>.VisibleCount(int.MaxValue, 1, 0));
     }
 
@@ -179,7 +178,7 @@ public sealed class QueryAndMutationRegressionTests
         decimals.Compact();
         Assert.IsFalse(decimals.Upsert(42.00m, "scaled"));
         decimals.Compact();
-        var actual = decimals.FindContaining("scaled").Single();
+        var actual = decimals.FindContaining<List<decimal>>("scaled").Single();
         CollectionAssert.AreEqual(decimal.GetBits(42.00m), decimal.GetBits(actual));
     }
 
@@ -221,7 +220,7 @@ public sealed class QueryAndMutationRegressionTests
             index.Upsert(1, "masked");
             index.Upsert(3, needle);
             AssertMatches(index, needle, [2, 3]);
-            Assert.HasCount(1, index.FindContaining(needle, 1));
+            Assert.HasCount(1, index.FindContaining<List<int>>(needle, 1));
             index.UpsertRange(Enumerable.Range(4, 128).Select(i => (i, fragments)));
             index.Compact();
             AssertMatches(index, needle, [2, 3]);
@@ -343,7 +342,7 @@ public sealed class QueryAndMutationRegressionTests
 
     private static void AssertMatches(AdaptiveGramIndex<int> index, string query, int[] expected)
     {
-        CollectionAssert.AreEquivalent(expected, index.FindContaining(query).ToArray());
+        CollectionAssert.AreEquivalent(expected, index.FindContaining<List<int>>(query).ToArray());
         Assert.AreEqual(expected.Length, index.CountContaining(query));
         Assert.AreEqual(expected.Length != 0, index.AnyContaining(query));
         var hits = new List<int>();

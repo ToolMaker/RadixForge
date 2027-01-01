@@ -88,14 +88,6 @@ jobs:
         if: env.FULL_VALIDATION == 'true'
         run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-ranges
 
-      - name: Validate InterfaceDB ranges
-        if: env.FULL_VALIDATION == 'true'
-        run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-interface-db-ranges
-
-      - name: Validate NuGet range adapters
-        if: env.FULL_VALIDATION == 'true'
-        run: dotnet run --project RadixForge.Benchmarks/RadixForge.Benchmarks.csproj --configuration Release --no-build -- --validate-nuget-ranges
-
       - name: Pack
         if: github.event_name == 'workflow_dispatch' && !inputs.solution-only
         run: dotnet pack RadixForge/RadixForge.csproj --configuration Release --no-build --output artifacts/packages

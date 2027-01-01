@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- 10.8.0 deliberately removes only the five implicit-list methods. Require a result type at compile time. -->
+<Suppressions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:RadixForge.AdaptiveGramIndex`1.FindContaining(System.String,System.Int32,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/RadixForge.dll</Left>
+    <Right>lib/net10.0/RadixForge.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:RadixForge.RadixIndex`2.FindByPrefix(`0,System.Int32)</Target>
+    <Left>lib/net10.0/RadixForge.dll</Left>
+    <Right>lib/net10.0/RadixForge.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:RadixForge.RadixIndex`2.FindByPrefix(`0)</Target>
+    <Left>lib/net10.0/RadixForge.dll</Left>
+    <Right>lib/net10.0/RadixForge.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:RadixForge.RadixIndex`2.FindExact(`0)</Target>
+    <Left>lib/net10.0/RadixForge.dll</Left>
+    <Right>lib/net10.0/RadixForge.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:RadixForge.RadixIndex`2.FindInRange(RadixForge.RadixKeyRange{`0})</Target>
+    <Left>lib/net10.0/RadixForge.dll</Left>
+    <Right>lib/net10.0/RadixForge.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+</Suppressions>

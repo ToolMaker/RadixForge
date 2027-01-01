@@ -228,7 +228,7 @@ public class CompetitiveReadBenchmarks
     public int Prefix5000_ListScan()
         => ScanPrefixes(_broadPrefix);
 
-    // Consume two varying digits from the common "storage/NNNNNNNN.idb"
+    // Consume two varying digits from the common "storage/NNNNNNNN.dat"
     // payload. The full, untimed comparison catches equal-length substitutions.
     private static int Consume(string path) => (path[^6] << 8) + path[^5];
 

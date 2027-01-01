@@ -108,7 +108,7 @@ public class PrototypeStringReadBenchmarks
         foreach (var (key, expected) in _dictionary)
         {
             if (_prefixLookup[key] != expected || !_kTrie.TryGetValue(key, out var value)
-                || value != expected || !_radixForge.FindExact(key).SequenceEqual([expected]))
+                || value != expected || !_radixForge.FindExact<List<int>>(key).SequenceEqual([expected]))
             {
                 throw new InvalidOperationException($"Exact lookup differs for {key}.");
             }

@@ -316,7 +316,7 @@ public sealed class PostingAndRangeRegressionTests
 
         index.Compact();
         Assert.IsTrue(index.AnyContaining("abcd"));
-        CollectionAssert.AreEqual(new[] { match }, index.FindContaining("abcd", 1).ToArray());
+        CollectionAssert.AreEqual(new[] { match }, index.FindContaining<List<int>>("abcd", 1).ToArray());
         var visited = new List<int>();
         Assert.AreEqual(1, index.VisitContaining("abcd", visited.Add, 1));
         CollectionAssert.AreEqual(new[] { match }, visited);
@@ -325,7 +325,7 @@ public sealed class PostingAndRangeRegressionTests
         Assert.IsFalse(index.AnyContaining("abcd"));
         Assert.AreEqual(0, index.VisitContaining("abcd", _ => Assert.Fail(), 1));
         Assert.IsTrue(index.TryAdd(600, "abcd"));
-        CollectionAssert.AreEqual(new[] { 600 }, index.FindContaining("abcd", 1).ToArray());
+        CollectionAssert.AreEqual(new[] { 600 }, index.FindContaining<List<int>>("abcd", 1).ToArray());
         Assert.IsTrue(index.Remove(600));
         index.Compact();
         Assert.IsFalse(index.AnyContaining("abcd"));
@@ -343,13 +343,13 @@ public sealed class PostingAndRangeRegressionTests
             Assert.IsTrue(index.Remove(i));
         }
 
-        var first = index.FindContaining("aaaa", 1).Single();
+        var first = index.FindContaining<List<int>>("aaaa", 1).Single();
         Assert.IsGreaterThanOrEqualTo(192, first);
         var observed = new List<int>();
         Assert.AreEqual(1, index.VisitContaining("aaaa", observed.Add, 1));
         CollectionAssert.AreEqual(new[] { first }, observed);
         Assert.AreEqual(833, index.CountContaining("aaaa"));
-        Assert.HasCount(5, index.FindContaining("aaaa", 5));
+        Assert.HasCount(5, index.FindContaining<List<int>>("aaaa", 5));
         Assert.IsFalse(index.AnyContaining("aaaaa"));
     }
 
@@ -398,12 +398,12 @@ public sealed class PostingAndRangeRegressionTests
     {
         Assert.AreEqual(expected.Length, index.CountContaining(text));
         Assert.AreEqual(expected.Length != 0, index.AnyContaining(text));
-        CollectionAssert.AreEquivalent(expected, index.FindContaining(text).ToArray());
+        CollectionAssert.AreEquivalent(expected, index.FindContaining<List<int>>(text).ToArray());
         var found = new List<int>();
         var visited = index.VisitContaining(text, found.Add, maxResults: 2);
         Assert.AreEqual(Math.Min(2, expected.Length), visited);
         Assert.AreEqual(visited, found.Distinct().Count());
         Assert.IsTrue(found.All(expected.Contains));
-        Assert.HasCount(Math.Min(2, expected.Length), index.FindContaining(text, 2));
+        Assert.HasCount(Math.Min(2, expected.Length), index.FindContaining<List<int>>(text, 2));
     }
 }

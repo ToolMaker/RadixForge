@@ -20,8 +20,8 @@ void AddPerson(Person person)
     peopleByName.Add(person.Name, person);
 }
 
-IReadOnlyList<Person> ernies = peopleByName.FindExact("ernie");
-IReadOnlyList<Person> namesStartingWithEr = peopleByName.FindByPrefix("er");
+IReadOnlyList<Person> ernies = peopleByName.FindExact<List<Person>>("ernie");
+IReadOnlyList<Person> namesStartingWithEr = peopleByName.FindByPrefix<List<Person>>("er");
 ```
 
 Multiple people may have the same name, which is why the result is a list and
@@ -88,7 +88,7 @@ namesBySubstring.Upsert(person.Id, newName);
 
 The owning store remains responsible for keeping both indexes consistent with
 the persisted record. See [literal substring search](substring-search.md) for
-compaction, query limits, and InterfaceDB-style ID resolution.
+compaction, query limits, and ID resolution.
 
 ## Equality and duplicates
 

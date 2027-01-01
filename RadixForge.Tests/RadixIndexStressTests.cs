@@ -89,7 +89,7 @@ public sealed class RadixIndexStressTests
         index.Compact();
 
         Assert.AreEqual(active.Count, index.Count);
-        AssertSetEquals(active.Keys, index.FindByPrefix(string.Empty), "final full-prefix query");
+        AssertSetEquals(active.Keys, index.FindByPrefix<List<string>>(string.Empty), "final full-prefix query");
     }
 
     [TestMethod]
@@ -117,14 +117,14 @@ public sealed class RadixIndexStressTests
 
         Assert.AreEqual(count - removedCount, index.Count);
         Assert.AreEqual(count - removedCount, index.CountExact("active"));
-        AssertSetEquals(expected, index.FindExact("active"), "pre-compaction high-fan-in query");
+        AssertSetEquals(expected, index.FindExact<List<string>>("active"), "pre-compaction high-fan-in query");
 
         var result = index.Compact();
 
         Assert.AreEqual(removedCount, result.RemovedCount);
         Assert.AreEqual(count - removedCount, index.Count);
         Assert.AreEqual(count - removedCount, index.CountExact("active"));
-        AssertSetEquals(expected, index.FindExact("active"), "post-compaction high-fan-in query");
+        AssertSetEquals(expected, index.FindExact<List<string>>("active"), "post-compaction high-fan-in query");
     }
 
     [TestMethod]
@@ -157,7 +157,7 @@ public sealed class RadixIndexStressTests
                 start.Wait();
                 for (var iteration = 0; iteration < 2_000; iteration++)
                 {
-                    _ = index.FindByPrefix($"writer-{(reader + iteration) % writerCount:D2}-").Count;
+                    _ = index.FindByPrefix<List<string>>($"writer-{(reader + iteration) % writerCount:D2}-").Count;
                 }
             }))
             .ToArray();
@@ -166,7 +166,7 @@ public sealed class RadixIndexStressTests
         await Task.WhenAll(writers.Concat(readers));
         index.Compact();
 
-        var allItems = index.FindByPrefix(string.Empty);
+        var allItems = index.FindByPrefix<List<string>>(string.Empty);
         Assert.AreEqual(writerCount * entriesPerWriter, index.Count);
         Assert.HasCount(writerCount * entriesPerWriter, allItems);
         Assert.AreEqual(allItems.Count, allItems.Distinct(StringComparer.Ordinal).Count());
@@ -213,7 +213,7 @@ public sealed class RadixIndexStressTests
                 .Select(id => $"owned/{worker:D2}/{id:D8}"));
 
         Assert.AreEqual(workerCount * entriesPerWorker / 2, index.Count);
-        AssertSetEquals(expected, index.FindByPrefix(string.Empty), "concurrent owned mutations");
+        AssertSetEquals(expected, index.FindByPrefix<List<string>>(string.Empty), "concurrent owned mutations");
     }
 
     [TestMethod]
@@ -227,8 +227,8 @@ public sealed class RadixIndexStressTests
         Assert.AreEqual(1, index.Count);
         CollectionAssert.AreEqual(
             new[] { "physical/existing" },
-            index.FindExact("existing").ToArray());
-        Assert.IsEmpty(index.FindExact("partial"));
+            index.FindExact<List<string>>("existing").ToArray());
+        Assert.IsEmpty(index.FindExact<List<string>>("partial"));
     }
 
     [TestMethod]
@@ -239,9 +239,9 @@ public sealed class RadixIndexStressTests
 
         index.Add(value, "emoji");
 
-        CollectionAssert.AreEqual(new[] { "emoji" }, index.FindExact(value).ToArray());
-        CollectionAssert.AreEqual(new[] { "emoji" }, index.FindByPrefix("A\ud83d").ToArray());
-        Assert.IsEmpty(index.FindByPrefix("A\ude00"));
+        CollectionAssert.AreEqual(new[] { "emoji" }, index.FindExact<List<string>>(value).ToArray());
+        CollectionAssert.AreEqual(new[] { "emoji" }, index.FindByPrefix<List<string>>("A\ud83d").ToArray());
+        Assert.IsEmpty(index.FindByPrefix<List<string>>("A\ude00"));
     }
 
     [TestMethod]
@@ -288,10 +288,10 @@ public sealed class RadixIndexStressTests
         index.Add(second, "second");
         index.Compact();
 
-        AssertSetEquals(new[] { "first", "second" }, index.FindByPrefix(shared), "deep shared prefix");
+        AssertSetEquals(new[] { "first", "second" }, index.FindByPrefix<List<string>>(shared), "deep shared prefix");
         Assert.IsTrue(index.Remove(first, "first"));
         index.Compact();
-        CollectionAssert.AreEqual(new[] { "second" }, index.FindByPrefix(shared).ToArray());
+        CollectionAssert.AreEqual(new[] { "second" }, index.FindByPrefix<List<string>>(shared).ToArray());
     }
 
     [TestMethod]
@@ -308,7 +308,7 @@ public sealed class RadixIndexStressTests
         var result = index.Compact();
 
         Assert.AreEqual(1, result.AddedCount);
-        CollectionAssert.AreEqual(new[] { "first", "second" }, index.FindExact(key).ToArray());
+        CollectionAssert.AreEqual(new[] { "first", "second" }, index.FindExact<List<string>>(key).ToArray());
     }
 
     [TestMethod]
@@ -325,7 +325,7 @@ public sealed class RadixIndexStressTests
         var result = index.Compact();
 
         Assert.AreEqual(1, result.RemovedCount);
-        CollectionAssert.AreEqual(new[] { "second" }, index.FindExact(key).ToArray());
+        CollectionAssert.AreEqual(new[] { "second" }, index.FindExact<List<string>>(key).ToArray());
     }
 
     [TestMethod]
@@ -352,7 +352,7 @@ public sealed class RadixIndexStressTests
         index.Compact();
         foreach (var (key, value) in items)
         {
-            Assert.AreEqual(value, index.FindExact(key).Single());
+            Assert.AreEqual(value, index.FindExact<List<int>>(key).Single());
         }
 
         Assert.IsTrue(index.Remove(huge, 702));
@@ -360,11 +360,11 @@ public sealed class RadixIndexStressTests
         index.Add(huge, 805);
         index.Add(common + "1", 806);
         index.Compact();
-        Assert.AreEqual(805, index.FindExact(huge).Single());
-        Assert.AreEqual(703, index.FindExact(huge + "x").Single());
-        Assert.AreEqual(704, index.FindExact(common + "Ω").Single());
-        Assert.AreEqual(806, index.FindExact(common + "1").Single());
-        Assert.AreEqual(700, index.FindExact("").Single());
+        Assert.AreEqual(805, index.FindExact<List<int>>(huge).Single());
+        Assert.AreEqual(703, index.FindExact<List<int>>(huge + "x").Single());
+        Assert.AreEqual(704, index.FindExact<List<int>>(common + "Ω").Single());
+        Assert.AreEqual(806, index.FindExact<List<int>>(common + "1").Single());
+        Assert.AreEqual(700, index.FindExact<List<int>>("").Single());
     }
 
     private sealed class TestBatchCodec : IRadixKeyCodec<string>
@@ -411,11 +411,11 @@ public sealed class RadixIndexStressTests
             }
 
             var expected = keys.Take(size).Select(key => (int)key).ToArray();
-            CollectionAssert.AreEquivalent(expected, index.FindInRange(RadixKeyRange.All<byte>()).ToArray());
+            CollectionAssert.AreEquivalent(expected, index.FindInRange<List<int>>(RadixKeyRange.All<byte>()).ToArray());
             index.Compact();
             Assert.AreEqual(size, index.CountByPrefix(0, 0));
             Assert.AreEqual(size - 2, index.CountInRange(RadixKeyRange.Between<byte>(1, 254)));
-            CollectionAssert.AreEquivalent(expected, index.FindByPrefix(0, 0).ToArray());
+            CollectionAssert.AreEquivalent(expected, index.FindByPrefix<List<int>>(0, 0).ToArray());
             foreach (var key in keys)
             {
                 Assert.AreEqual(expected.Contains(key) ? 1 : 0, index.CountExact(key));
@@ -435,10 +435,10 @@ public sealed class RadixIndexStressTests
             insertionOrder.Add("same", value % 17);
         }
 
-        CollectionAssert.AreEqual(sorted.FindByPrefix("same").ToArray(), sorted.FindExact("same").ToArray());
+        CollectionAssert.AreEqual(sorted.FindByPrefix<List<int>>("same").ToArray(), sorted.FindExact<List<int>>("same").ToArray());
         Assert.IsTrue(insertionOrder.Remove("same", 3));
         var expected = Enumerable.Range(0, 96).Where(i => i != 3).Select(i => i % 17).ToArray();
-        CollectionAssert.AreEqual(expected, insertionOrder.FindExact("same").ToArray());
+        CollectionAssert.AreEqual(expected, insertionOrder.FindExact<List<int>>("same").ToArray());
     }
 
     [TestMethod]
@@ -473,12 +473,12 @@ public sealed class RadixIndexStressTests
 
         Assert.IsTrue(index.Remove("ab", "second"));
         index.Compact();
-        CollectionAssert.AreEqual(new[] { "first" }, index.FindByPrefix("a").ToArray());
+        CollectionAssert.AreEqual(new[] { "first" }, index.FindByPrefix<List<string>>("a").ToArray());
 
         index.Add("ac", "third");
         index.Compact();
 
-        AssertSetEquals(new[] { "first", "third" }, index.FindByPrefix("a"), "re-promoted branch");
+        AssertSetEquals(new[] { "first", "third" }, index.FindByPrefix<List<string>>("a"), "re-promoted branch");
         Assert.AreEqual(1, index.CountExact("aa"));
         Assert.AreEqual(0, index.CountExact("ab"));
         Assert.AreEqual(1, index.CountExact("ac"));
@@ -517,7 +517,7 @@ public sealed class RadixIndexStressTests
             .Where(pair => string.Equals(pair.Value, exact, StringComparison.Ordinal))
             .Select(static pair => pair.Key)
             .ToArray();
-        AssertSetEquals(expectedExact, index.FindExact(exact), $"exact query '{exact}'");
+        AssertSetEquals(expectedExact, index.FindExact<List<string>>(exact), $"exact query '{exact}'");
         Assert.AreEqual(expectedExact.Length, index.CountExact(exact));
 
         var prefix = random.Next(4) switch
@@ -531,7 +531,7 @@ public sealed class RadixIndexStressTests
             .Where(pair => pair.Value.StartsWith(prefix, StringComparison.Ordinal))
             .Select(static pair => pair.Key)
             .ToArray();
-        AssertSetEquals(expectedPrefix, index.FindByPrefix(prefix), $"prefix query '{prefix}'");
+        AssertSetEquals(expectedPrefix, index.FindByPrefix<List<string>>(prefix), $"prefix query '{prefix}'");
         Assert.AreEqual(expectedPrefix.Length, index.CountByPrefix(prefix));
     }
 

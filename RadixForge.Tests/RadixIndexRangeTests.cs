@@ -153,7 +153,7 @@ public sealed class RadixIndexRangeTests
 
         CollectionAssert.AreEqual(
             new[] { "c", "b", "a" },
-            index.FindInRange(RadixKeyRange.Between(1, 3)).ToArray());
+            index.FindInRange<List<string>>(RadixKeyRange.Between(1, 3)).ToArray());
     }
 
     [TestMethod]
@@ -166,7 +166,7 @@ public sealed class RadixIndexRangeTests
             index.Add([(byte)value], value);
         }
 
-        var results = index.FindInRange(
+        var results = index.FindInRange<List<int>>(
             RadixKeyRange.Between(new byte[] { 32 }, new byte[] { 63 }));
 
         Assert.HasCount(32, results);
@@ -182,7 +182,7 @@ public sealed class RadixIndexRangeTests
         var range = RadixKeyRange.Between(10, -10);
 
         Assert.ThrowsExactly<ArgumentException>(() => index.CountInRange(range));
-        Assert.ThrowsExactly<ArgumentException>(() => index.FindInRange(range));
+        Assert.ThrowsExactly<ArgumentException>(() => index.FindInRange<List<int>>(range));
         Assert.ThrowsExactly<ArgumentException>(() => index.VisitInRange(range, static _ => { }));
     }
 
@@ -260,7 +260,7 @@ public sealed class RadixIndexRangeTests
         index.Dispose();
 
         Assert.ThrowsExactly<ObjectDisposedException>(() => index.CountInRange(range));
-        Assert.ThrowsExactly<ObjectDisposedException>(() => index.FindInRange(range));
+        Assert.ThrowsExactly<ObjectDisposedException>(() => index.FindInRange<List<int>>(range));
         Assert.ThrowsExactly<ObjectDisposedException>(() => index.VisitInRange(range, static _ => { }));
     }
 
@@ -320,7 +320,7 @@ public sealed class RadixIndexRangeTests
                 .Select(static pair => pair.Key)
                 .Order()
                 .ToArray();
-            var actual = index.FindInRange(range).Order().ToArray();
+            var actual = index.FindInRange<List<int>>(range).Order().ToArray();
             var visited = new List<int>();
             var visitCount = index.VisitInRange(range, visited.Add);
 
@@ -336,7 +336,7 @@ public sealed class RadixIndexRangeTests
         RadixKeyRange<int> range,
         params TItem[] expected)
     {
-        var actual = index.FindInRange(range).ToArray();
+        var actual = index.FindInRange<List<TItem>>(range).ToArray();
         var visited = new List<TItem>();
         var visitedCount = index.VisitInRange(range, visited.Add);
 
@@ -351,7 +351,7 @@ public sealed class RadixIndexRangeTests
         RadixKeyRange<string> range,
         params TItem[] expected)
     {
-        var actual = index.FindInRange(range).ToArray();
+        var actual = index.FindInRange<List<TItem>>(range).ToArray();
         var visited = new List<TItem>();
         var visitedCount = index.VisitInRange(range, visited.Add);
 

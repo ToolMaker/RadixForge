@@ -4,8 +4,13 @@
 
 [RadixForge](https://github.com/ToolMaker/RadixForge) was originally developed by Ernie Gunning.
 
-**Before installing RadixForge 10.7.0**, read the
-[RadixForge Source-Available License 2.5](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/LICENSE.txt).
+**Breaking change in 10.8.0.** Choose the result collection on each snapshot
+query. Use `index.FindByPrefix<List<int>>(prefix)` to keep duplicates or
+`index.FindByPrefix<HashSet<int>>(prefix)` for distinct IDs. Rebuild all
+callers together. [Migration and custom collections](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/result-collections.md).
+
+**Before installing RadixForge 10.8.0**, read the
+[RadixForge Source-Available License 2.5](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/LICENSE.txt).
 
 **Compiled binaries.** Section 3A prohibits reverse engineering,
 decompiling or disassembling compiled RadixForge binaries, including
@@ -24,7 +29,7 @@ website. A footer works. Give credit in each public package or marketplace
 listing you control. If the offering uses another product owned by Ernie
 Gunning that incorporates RadixForge, a visible credit for that product
 also satisfies the RadixForge branding requirement in the same location.
-See the [placement guide](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/attribution.md#where-to-display-it).
+See the [placement guide](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/attribution.md#where-to-display-it).
 
 Required written credits in repository READMEs, distributions and
 documentation still name RadixForge and Ernie Gunning. Preserve the
@@ -89,8 +94,8 @@ names.Add("Ernie", new Person(1, "Ernie"));
 names.Add("Ernest", new Person(2, "Ernest"));
 names.Add("Ernie", new Person(3, "Ernie"));
 
-IReadOnlyList<Person> exact = names.FindExact("Ernie"); // two values
-IReadOnlyList<Person> prefix = names.FindByPrefix("Er"); // three values
+IReadOnlyList<Person> exact = names.FindExact<List<Person>>("Ernie"); // two values
+IReadOnlyList<Person> prefix = names.FindByPrefix<List<Person>>("Er"); // three values
 int count = names.CountByPrefix("Er");                  // no result list
 
 var totalIds = 0;
@@ -109,28 +114,28 @@ descriptions.Upsert(101, "High-performance in-memory indexes");
 descriptions.Upsert(102, "A compact radix tree");
 descriptions.Compact();
 
-IReadOnlyList<int> matches = descriptions.FindContaining("memory"); // [101]
+IReadOnlyList<int> matches = descriptions.FindContaining<List<int>>("memory"); // [101]
 int count = descriptions.CountContaining("index");
 
 descriptions.Upsert(101, "Updated searchable text");
 descriptions.Remove(102);
 ```
 
-RadixForge 10.7.0 targets .NET 10 (`net10.0`). The major version
-matches the .NET target. The public API is unchanged from 1.2.0.
+RadixForge 10.8.0 targets .NET 10 (`net10.0`). The major version
+matches the .NET target. Recompile every consumer when upgrading to 10.8.0.
 
 ```powershell
-dotnet add package RadixForge --version 10.7.0
+dotnet add package RadixForge --version 10.8.0
 ```
 
 ## Credit on public forks and offerings
 
-Where [section 4A](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/LICENSE.txt) requires branding, you can use either line.
+Where [section 4A](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/LICENSE.txt) requires branding, you can use either line.
 
 - Powered by [RadixForge](https://github.com/ToolMaker/RadixForge)
 - Powered by [RadixForge](https://github.com/ToolMaker/RadixForge), originally developed by Ernie Gunning.
 
-An offering using a [qualifying product](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/attribution.md#one-credit-for-a-qualifying-product)
+An offering using a [qualifying product](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/attribution.md#one-credit-for-a-qualifying-product)
 can use that product's credit in the same place without a fee or written
 exemption. For example, an offering using InterfaceDB with its RadixForge
 integration can display “Powered by [InterfaceDB](https://github.com/ToolMaker/InterfaceDB)”.
@@ -138,7 +143,7 @@ A separately offered RadixForge fork still needs its own credit.
 
 For a graphical desktop or mobile offering with no public website,
 a readily accessible About or Credits screen is sufficient. Link to the
-project where possible. See the [examples](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/attribution.md#examples)
+project where possible. See the [examples](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/attribution.md#examples)
 for the written notices that stay with the software.
 
 ## Using RadixForge in the cloud
@@ -162,19 +167,19 @@ Start with the guide that matches what you are building:
 
 | Perspective | Guide |
 |---|---|
-| New user | [Installation, first index, and core concepts](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/getting-started.md) |
-| Application developer | [String prefixes, autocomplete, commands, and routes](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/string-search.md) |
-| Literal text-search developer | [Ordinal contains and substring indexing](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/substring-search.md) |
-| Database or domain developer | [Mutable multi-value secondary indexes](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/secondary-indexes.md) |
-| Systems developer | [Integer partitions, bytes, and binary key spaces](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/numeric-and-binary-keys.md) |
-| Query/index developer | [Ordered range counts, snapshots, and visitors](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/range-search.md) |
-| Library integrator | [Custom codecs for domain-specific keys](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/custom-codecs.md) |
-| State owner | [Direct/buffered mutation, compaction, and lifetime](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/mutation-and-lifecycle.md) |
-| Concurrent or low-allocation caller | [Snapshots, visitors, lazy enumeration, and locks](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/concurrency-and-query-shapes.md) |
-| Performance engineer | [Choosing RadixForge and interpreting the benchmarks](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/performance-and-selection.md) |
-| API user | [Public API cheat sheet](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/api-cheat-sheet.md) |
+| New user | [Installation, first index, and core concepts](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/getting-started.md) |
+| Application developer | [String prefixes, autocomplete, commands, and routes](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/string-search.md) |
+| Literal text-search developer | [Ordinal contains and substring indexing](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/substring-search.md) |
+| Database or domain developer | [Mutable multi-value secondary indexes](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/secondary-indexes.md) |
+| Systems developer | [Integer partitions, bytes, and binary key spaces](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/numeric-and-binary-keys.md) |
+| Query/index developer | [Ordered range counts, snapshots, and visitors](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/range-search.md) |
+| Library integrator | [Custom codecs for domain-specific keys](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/custom-codecs.md) |
+| State owner | [Direct/buffered mutation, compaction, and lifetime](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/mutation-and-lifecycle.md) |
+| Concurrent or low-allocation caller | [Snapshots, visitors, lazy enumeration, and locks](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/concurrency-and-query-shapes.md) |
+| Performance engineer | [Choosing RadixForge and interpreting the benchmarks](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/performance-and-selection.md) |
+| API user | [Public API cheat sheet](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/api-cheat-sheet.md) |
 
-The [documentation index](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/README.md) also provides a task-oriented route
+The [documentation index](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/README.md) also provides a task-oriented route
 through all examples.
 
 ## Why use it?
@@ -207,7 +212,9 @@ Choose a different structure when:
 - the codec cannot encode keys so lexicographic byte order matches the desired
   application order: use another ordered structure or write an order-preserving codec.
 
-## Measured performance
+## Measured performance on 10.7.0
+
+The comparisons below describe 10.7.0. They predate the generic result API in 10.8.0.
 
 ### Equal work across libraries
 
@@ -302,9 +309,7 @@ See the [methods, allocation costs and variation](https://github.com/ToolMaker/R
 [per-run data](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/benchmarks/10.7.0/timings.csv),
 [retained-memory samples](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/benchmarks/10.7.0/retained.csv) and
 [substring measurements](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/SUBSTRING-INDEX-BENCHMARKS.md).
-The [range guide](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/range-search.md) covers ordered queries. Additional
-research covers [range layouts](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/RANGE-INDEX-POC.md) and
-[range management](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/INTERFACEDB-RANGE-MANAGER-POC.md).
+The [range guide](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/range-search.md) covers ordered queries.
 
 ## Architecture
 
@@ -356,7 +361,7 @@ Upserts and tombstones are immediately visible. Compaction chooses between
 patching affected postings and rebuilding the segment. The default is
 synchronous. Set `AdaptiveGramIndexOptions.CompactInBackground` to enable
 automatic background work or call `await index.CompactAsync()` explicitly.
-See [background compaction](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/substring-search.md#background-compaction)
+See [background compaction](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/substring-search.md#background-compaction)
 for write limits, failure handling and memory requirements.
 
 ## Built-in key codecs
@@ -374,7 +379,7 @@ using var ids = new RadixIndex<int, Customer>(RadixKeyCodecs.Int32);
 ids.Add(-20, minusTwenty);
 ids.Add(42, fortyTwo);
 
-Customer result = ids.FindExact(42).Single();
+Customer result = ids.FindExact<List<Customer>>(42).Single();
 ```
 
 Integer codecs flip the sign bit where required and write most-significant
@@ -386,7 +391,7 @@ order. A numeric prefix is a high-byte partition, not a decimal-text prefix:
 int partitionCount = ids.CountByPrefix(0, encodedPrefixLength: 1);
 
 // A zero-byte prefix visits the whole numeric index in encoded key order.
-IReadOnlyList<Customer> all = ids.FindByPrefix(0, encodedPrefixLength: 0);
+IReadOnlyList<Customer> all = ids.FindByPrefix<List<Customer>>(0, encodedPrefixLength: 0);
 ```
 
 ## String correctness
@@ -463,9 +468,9 @@ Snapshots copy matching references under a read lock and remain valid after
 later mutation:
 
 ```csharp
-IReadOnlyList<TItem> FindExact(TKey key);
-IReadOnlyList<TItem> FindByPrefix(TKey prefix);
-IReadOnlyList<TItem> FindByPrefix(TKey key, int encodedPrefixLength);
+TCollection FindExact<TCollection>(TKey key);
+TCollection FindByPrefix<TCollection>(TKey prefix);
+TCollection FindByPrefix<TCollection>(TKey key, int encodedPrefixLength);
 ```
 
 Counts do not materialize results:
@@ -540,7 +545,7 @@ One `ReaderWriterLockSlim` protects each index.
 
 - Counts, snapshots, visitors, and lazy queries take a read lock.
 - Mutations take a write lock. The substring index allows readers during
-  [compaction](https://github.com/ToolMaker/RadixForge/blob/v10.7.0/docs/substring-search.md#concurrency-and-lifetime) and takes
+  [compaction](https://github.com/ToolMaker/RadixForge/blob/v10.8.0/docs/substring-search.md#concurrency-and-lifetime) and takes
   the write lock to publish the replacement.
 - The caller is responsible for the thread safety of returned values.
 - Codecs and comparers must be safe for the calling pattern.

@@ -41,11 +41,11 @@ public class RadixForgeQueryBenchmarks
 
     [Benchmark]
     public int ExactHit()
-        => _index.FindExact(_exactHit).Count;
+        => _index.FindExact<List<string>>(_exactHit).Count;
 
     [Benchmark]
     public int ExactMiss()
-        => _index.FindExact("missing-00000000").Count;
+        => _index.FindExact<List<string>>("missing-00000000").Count;
 
     [Benchmark(OperationsPerInvoke = 1_000)]
     public int ExactHitBatch1000()
@@ -53,7 +53,7 @@ public class RadixForgeQueryBenchmarks
         var count = 0;
         foreach (var exact in _exactHits)
         {
-            count += _index.FindExact(exact).Count;
+            count += _index.FindExact<List<string>>(exact).Count;
         }
 
         return count;
@@ -73,7 +73,7 @@ public class RadixForgeQueryBenchmarks
 
     [Benchmark]
     public int PrefixWith50Results()
-        => _index.FindByPrefix("customer-042-").Count;
+        => _index.FindByPrefix<List<string>>("customer-042-").Count;
 
     [Benchmark(OperationsPerInvoke = 100)]
     public int PrefixWith50ResultsBatch100()
@@ -81,7 +81,7 @@ public class RadixForgeQueryBenchmarks
         var count = 0;
         foreach (var prefix in _selectivePrefixes)
         {
-            count += _index.FindByPrefix(prefix).Count;
+            count += _index.FindByPrefix<List<string>>(prefix).Count;
         }
 
         return count;
@@ -101,11 +101,11 @@ public class RadixForgeQueryBenchmarks
 
     [Benchmark]
     public int PrefixWith5000Results()
-        => _index.FindByPrefix("customer-0").Count;
+        => _index.FindByPrefix<List<string>>("customer-0").Count;
 
     [Benchmark]
     public int EmptyPrefixWith50000Results()
-        => _index.FindByPrefix(string.Empty).Count;
+        => _index.FindByPrefix<List<string>>(string.Empty).Count;
 
     [Benchmark(OperationsPerInvoke = 1_000)]
     public int CountEmptyPrefixBatch1000()

@@ -20,7 +20,7 @@ public sealed class AdaptiveGramIndexTests
 
         Assert.IsTrue(index.Upsert(7, "the quick brown fox"));
 
-        CollectionAssert.AreEquivalent(new[] { 7 }, index.FindContaining("quick").ToArray());
+        CollectionAssert.AreEquivalent(new[] { 7 }, index.FindContaining<List<int>>("quick").ToArray());
         Assert.AreEqual(1, index.Count);
         Assert.AreEqual(1, index.PendingAdditionCount);
     }
@@ -38,7 +38,7 @@ public sealed class AdaptiveGramIndexTests
 
         index.Compact();
 
-        CollectionAssert.AreEquivalent(new[] { 2 }, index.FindContaining("avo-t").ToArray());
+        CollectionAssert.AreEquivalent(new[] { 2 }, index.FindContaining<List<int>>("avo-t").ToArray());
         Assert.AreEqual(0, index.PendingMutationCount);
     }
 
@@ -50,7 +50,7 @@ public sealed class AdaptiveGramIndexTests
             new KeyValuePair<int, string>(id, $"common-value-{id:D3}")));
         index.Compact();
 
-        var matches = index.FindContaining("common");
+        var matches = index.FindContaining<List<int>>("common");
 
         Assert.HasCount(256, matches);
         Assert.AreEqual(256, matches.Distinct().Count());
@@ -64,7 +64,7 @@ public sealed class AdaptiveGramIndexTests
         index.Upsert(2, "--abcd--");
         index.Compact();
 
-        var matches = index.FindContaining("abcd");
+        var matches = index.FindContaining<List<int>>("abcd");
 
         CollectionAssert.AreEquivalent(new[] { 2 }, matches.ToArray());
     }
@@ -76,7 +76,7 @@ public sealed class AdaptiveGramIndexTests
         index.Upsert(1, "alpha");
         index.Compact();
 
-        Assert.IsEmpty(index.FindContaining("zulu"));
+        Assert.IsEmpty(index.FindContaining<List<int>>("zulu"));
         Assert.IsFalse(index.AnyContaining("zulu"));
     }
 
@@ -88,7 +88,7 @@ public sealed class AdaptiveGramIndexTests
         index.Upsert(2, "baaab");
         index.Compact();
 
-        CollectionAssert.AreEquivalent(new[] { 1 }, index.FindContaining("aaaa").ToArray());
+        CollectionAssert.AreEquivalent(new[] { 1 }, index.FindContaining<List<int>>("aaaa").ToArray());
     }
 
     [TestMethod]
@@ -103,9 +103,9 @@ public sealed class AdaptiveGramIndexTests
         ]);
         index.Compact();
 
-        CollectionAssert.AreEquivalent(new[] { 1, 2 }, index.FindContaining("A").ToArray());
-        CollectionAssert.AreEquivalent(new[] { 2 }, index.FindContaining("BA").ToArray());
-        Assert.IsEmpty(index.FindContaining("aB"));
+        CollectionAssert.AreEquivalent(new[] { 1, 2 }, index.FindContaining<List<int>>("A").ToArray());
+        CollectionAssert.AreEquivalent(new[] { 2 }, index.FindContaining<List<int>>("BA").ToArray());
+        Assert.IsEmpty(index.FindContaining<List<int>>("aB"));
     }
 
     [TestMethod]
@@ -118,7 +118,7 @@ public sealed class AdaptiveGramIndexTests
         index.Upsert(3, "pending");
         index.Remove(2);
 
-        CollectionAssert.AreEquivalent(new[] { 1, 3 }, index.FindContaining(string.Empty).ToArray());
+        CollectionAssert.AreEquivalent(new[] { 1, 3 }, index.FindContaining<List<int>>(string.Empty).ToArray());
     }
 
     [TestMethod]
@@ -132,10 +132,10 @@ public sealed class AdaptiveGramIndexTests
         index.Upsert(4, "before\0after");
         index.Compact();
 
-        CollectionAssert.AreEquivalent(new[] { 1 }, index.FindContaining("😀").ToArray());
-        CollectionAssert.AreEquivalent(new[] { 2 }, index.FindContaining("\ud800").ToArray());
-        CollectionAssert.AreEquivalent(new[] { 3 }, index.FindContaining("e\u0301").ToArray());
-        CollectionAssert.AreEquivalent(new[] { 4 }, index.FindContaining("e\0a").ToArray());
+        CollectionAssert.AreEquivalent(new[] { 1 }, index.FindContaining<List<int>>("😀").ToArray());
+        CollectionAssert.AreEquivalent(new[] { 2 }, index.FindContaining<List<int>>("\ud800").ToArray());
+        CollectionAssert.AreEquivalent(new[] { 3 }, index.FindContaining<List<int>>("e\u0301").ToArray());
+        CollectionAssert.AreEquivalent(new[] { 4 }, index.FindContaining<List<int>>("e\0a").ToArray());
     }
 
     [TestMethod]
@@ -146,8 +146,8 @@ public sealed class AdaptiveGramIndexTests
         index.Upsert(2, "radixforge");
         index.Compact();
 
-        CollectionAssert.AreEquivalent(new[] { 1 }, index.FindContaining("Forge").ToArray());
-        CollectionAssert.AreEquivalent(new[] { 2 }, index.FindContaining("forge").ToArray());
+        CollectionAssert.AreEquivalent(new[] { 1 }, index.FindContaining<List<int>>("Forge").ToArray());
+        CollectionAssert.AreEquivalent(new[] { 2 }, index.FindContaining<List<int>>("forge").ToArray());
     }
 
     [TestMethod]
@@ -158,11 +158,11 @@ public sealed class AdaptiveGramIndexTests
             new KeyValuePair<int, string>(id, $"match-{id}")));
         index.Compact();
 
-        var matches = index.FindContaining("match", maxResults: 7);
+        var matches = index.FindContaining<List<int>>("match", maxResults: 7);
 
         Assert.HasCount(7, matches);
         Assert.AreEqual(7, matches.Distinct().Count());
-        Assert.IsEmpty(index.FindContaining("match", maxResults: 0));
+        Assert.IsEmpty(index.FindContaining<List<int>>("match", maxResults: 0));
     }
 
     [TestMethod]
@@ -173,7 +173,7 @@ public sealed class AdaptiveGramIndexTests
             new KeyValuePair<int, string>(id, id % 5 == 0 ? "selected-value" : "other-value")));
         index.Compact();
 
-        Assert.AreEqual(index.FindContaining("selected").Count, index.CountContaining("selected"));
+        Assert.AreEqual(index.FindContaining<List<int>>("selected").Count, index.CountContaining("selected"));
         Assert.IsTrue(index.AnyContaining("selected"));
         Assert.IsFalse(index.AnyContaining("missing"));
     }
@@ -203,8 +203,8 @@ public sealed class AdaptiveGramIndexTests
 
         Assert.IsFalse(index.Upsert(1, "new searchable text"));
 
-        Assert.IsEmpty(index.FindContaining("old"));
-        CollectionAssert.AreEquivalent(new[] { 1 }, index.FindContaining("new").ToArray());
+        Assert.IsEmpty(index.FindContaining<List<int>>("old"));
+        CollectionAssert.AreEquivalent(new[] { 1 }, index.FindContaining<List<int>>("new").ToArray());
         Assert.AreEqual(1, index.Count);
         Assert.AreEqual(1, index.PendingAdditionCount);
         Assert.AreEqual(1, index.PendingRemovalCount);
@@ -244,7 +244,7 @@ public sealed class AdaptiveGramIndexTests
 
         Assert.IsTrue(index.Remove(1));
 
-        Assert.IsEmpty(index.FindContaining("committed"));
+        Assert.IsEmpty(index.FindContaining<List<int>>("committed"));
         Assert.AreEqual(1, index.PendingRemovalCount);
         Assert.IsFalse(index.Remove(1));
     }
@@ -280,7 +280,7 @@ public sealed class AdaptiveGramIndexTests
         Assert.AreEqual(0, index.PendingMutationCount);
         CollectionAssert.AreEquivalent(
             new[] { 4_999 },
-            index.FindContaining("number-04999").ToArray());
+            index.FindContaining<List<int>>("number-04999").ToArray());
     }
 
     [TestMethod]
@@ -320,10 +320,10 @@ public sealed class AdaptiveGramIndexTests
         Assert.IsFalse(index.Upsert("customer-a", "replacement text"));
 
         Assert.AreEqual(1, index.Count);
-        Assert.IsEmpty(index.FindContaining("first"));
+        Assert.IsEmpty(index.FindContaining<List<string>>("first"));
         CollectionAssert.AreEquivalent(
             new[] { "customer-a" },
-            index.FindContaining("replacement").ToArray());
+            index.FindContaining<List<string>>("replacement").ToArray());
     }
 
     [TestMethod]
@@ -339,7 +339,7 @@ public sealed class AdaptiveGramIndexTests
 
         Assert.AreEqual(0, index.Count);
         Assert.AreEqual(0, index.PendingMutationCount);
-        Assert.IsEmpty(index.FindContaining(string.Empty));
+        Assert.IsEmpty(index.FindContaining<List<int>>(string.Empty));
     }
 
     [TestMethod]
@@ -351,7 +351,7 @@ public sealed class AdaptiveGramIndexTests
         source.Cancel();
 
         Assert.ThrowsExactly<OperationCanceledException>(
-            () => index.FindContaining("search", cancellationToken: source.Token));
+            () => index.FindContaining<List<int>>("search", cancellationToken: source.Token));
         Assert.ThrowsExactly<OperationCanceledException>(
             () => index.CountContaining("search", source.Token));
         Assert.ThrowsExactly<OperationCanceledException>(
@@ -433,7 +433,7 @@ public sealed class AdaptiveGramIndexTests
                 .Select(static pair => pair.Key)
                 .Order()
                 .ToArray();
-            var actual = index.FindContaining(needle).Order().ToArray();
+            var actual = index.FindContaining<List<int>>(needle).Order().ToArray();
             CollectionAssert.AreEqual(expected, actual);
         }
     }
@@ -453,9 +453,9 @@ public sealed class AdaptiveGramIndexTests
 
         using var index = CreateIndex();
         Assert.ThrowsExactly<ArgumentNullException>(() => index.Upsert(1, null!));
-        Assert.ThrowsExactly<ArgumentNullException>(() => index.FindContaining(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => index.FindContaining<List<int>>(null!));
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() =>
-            index.FindContaining("value", maxResults: -1));
+            index.FindContaining<List<int>>("value", maxResults: -1));
         Assert.ThrowsExactly<ArgumentNullException>(() =>
             index.VisitContaining("value", null!));
     }
@@ -469,7 +469,7 @@ public sealed class AdaptiveGramIndexTests
         index.Dispose();
         index.Dispose();
 
-        Assert.ThrowsExactly<ObjectDisposedException>(() => index.FindContaining("value"));
+        Assert.ThrowsExactly<ObjectDisposedException>(() => index.FindContaining<List<int>>("value"));
         Assert.ThrowsExactly<ObjectDisposedException>(() => index.Upsert(2, "other"));
         Assert.ThrowsExactly<ObjectDisposedException>(() => _ = index.Count);
     }

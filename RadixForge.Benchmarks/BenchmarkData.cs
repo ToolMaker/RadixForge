@@ -18,7 +18,7 @@ internal static class BenchmarkData
         {
             var mixed = unchecked((uint)(id * 2_654_435_761));
             var value = $"{prefix}-{id % 1000:D3}-{id:D8}-{mixed:x8}";
-            var physicalKey = $"storage/{id:D8}.idb";
+            var physicalKey = $"storage/{id:D8}.dat";
             result[id] = new KeyValuePair<string, string>(value, physicalKey);
         }
 

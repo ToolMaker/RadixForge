@@ -1,5 +1,7 @@
 # RadixForge documentation
 
+[10.8.0 migration and custom collections](result-collections.md)
+
 RadixForge is a .NET 10 in-memory secondary-index library for exact, prefix,
 ordered range, and literal ordinal substring lookup. `RadixIndex` accepts any
 key type that can be encoded into stable bytes and stores multiple values under
@@ -28,7 +30,7 @@ item identifier.
 For an ordinary application, read **Getting started**, then choose **String
 search** for prefixes or **Substring search** for contains queries.
 
-For an InterfaceDB-style secondary-index layer, read **Secondary indexes**,
+For a secondary index, read **Secondary indexes**,
 **Ordered range search**, **Custom codecs**, **Concurrency and query shapes**,
 and **Performance and selection**.
 

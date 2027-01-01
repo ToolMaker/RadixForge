@@ -25,7 +25,7 @@ products.Add("camera", new Product(1, "Camera"));
 products.Add("camera bag", new Product(2, "Camera bag"));
 products.Add("camping stove", new Product(3, "Camping stove"));
 
-IReadOnlyList<Product> suggestions = products.FindByPrefix("CAM");
+IReadOnlyList<Product> suggestions = products.FindByPrefix<List<Product>>("CAM");
 
 public sealed record Product(int Id, string DisplayName);
 
@@ -53,7 +53,7 @@ commands.Add("cache.clear", ClearCache);
 commands.Add("cache.compact", CompactCache);
 commands.Add("customer.create", CreateCustomer);
 
-IReadOnlyList<Action> cacheCommands = commands.FindByPrefix("cache.");
+IReadOnlyList<Action> cacheCommands = commands.FindByPrefix<List<Action>>("cache.");
 ```
 
 Hierarchical separators such as `.`, `/`, or `:` have no special treatment;
@@ -67,8 +67,8 @@ index.Add("cat", exactCat);
 index.Add("catalog", catalog);
 index.Add("cater", cater);
 
-IReadOnlyList<Item> exact = index.FindExact("cat");
-IReadOnlyList<Item> descendants = index.FindByPrefix("cat");
+IReadOnlyList<Item> exact = index.FindExact<List<Item>>("cat");
+IReadOnlyList<Item> descendants = index.FindByPrefix<List<Item>>("cat");
 ```
 
 The exact query returns only values stored at `cat`. The prefix query also
@@ -80,7 +80,7 @@ An empty string is a valid key and prefix:
 
 ```csharp
 int total = index.CountByPrefix(string.Empty);
-IReadOnlyList<Item> all = index.FindByPrefix(string.Empty);
+IReadOnlyList<Item> all = index.FindByPrefix<List<Item>>(string.Empty);
 ```
 
 Prefer `Count` when only the total visible value count is needed. A full empty
@@ -88,7 +88,7 @@ prefix snapshot necessarily copies every matching value reference.
 
 ## What this is not
 
-`FindByPrefix("term")` does not match `"long term"`, misspellings, word stems,
+`FindByPrefix<List<Item>>("term")` does not match `"long term"`, misspellings, word stems,
 or arbitrary substrings. For suffix lookup, maintain a separate index over
 reversed keys only when the application needs it. For full-text behavior, use
 a dedicated search engine.

@@ -102,6 +102,11 @@ function Test-RadixReleasePair {
                 }
             }
 
+            $null = Read-RadixPackageEntry $package 'analyzers/dotnet/cs/RadixForge.Analyzers.dll'
+            $runtime = @($package.Entries | Where-Object { $_.FullName -like 'lib/*/*.dll' })
+            if ($runtime.Count -ne 1 -or $runtime[0].FullName -cne 'lib/net10.0/RadixForge.dll') {
+                throw 'Unexpected runtime assembly in the RadixForge package.'
+            }
             $dll = Read-RadixPackageEntry $package 'lib/net10.0/RadixForge.dll'
             $pdb = Read-RadixPackageEntry $symbols 'lib/net10.0/RadixForge.pdb'
         }
@@ -164,12 +169,12 @@ index.Add("alpha", 1);
 index.Add("alpine", 2);
 index.Add("beta", 3);
 
-if (!index.FindExact("alpha").SequenceEqual([1]))
+if (!index.FindExact<List<int>>("alpha").SequenceEqual([1]))
 {
     throw new InvalidOperationException("Exact lookup failed.");
 }
 
-if (!index.FindByPrefix("al").Order().SequenceEqual([1, 2]))
+if (!index.FindByPrefix<HashSet<int>>("al").SetEquals([1, 2]))
 {
     throw new InvalidOperationException("Prefix lookup failed.");
 }
@@ -182,7 +187,7 @@ numbers.Add(30, "outside");
 
 var range = RadixKeyRange.Between(10, 30, includeUpperBound: false);
 if (numbers.CountInRange(range) != 2
-    || !numbers.FindInRange(range).Order().SequenceEqual(["lower", "upper"]))
+    || !numbers.FindInRange<List<string>>(range).Order().SequenceEqual(["lower", "upper"]))
 {
     throw new InvalidOperationException("Ordered range lookup failed.");
 }
@@ -192,7 +197,7 @@ contains.Upsert(1, "literal substring search");
 contains.Upsert(2, "adaptive radix prefix search");
 contains.Compact();
 
-if (!contains.FindContaining("substring").SequenceEqual([1])
+if (!contains.FindContaining<HashSet<int>>("substring").SequenceEqual([1])
     || contains.CountContaining("search") != 2
     || contains.AnyContaining("missing"))
 {
@@ -209,14 +214,14 @@ background.Upsert(1, "old value");
 background.Upsert(2, "second value");
 background.Upsert(1, "new value");
 background.Remove(2);
-if (!background.FindContaining("new").SequenceEqual([1]) || background.AnyContaining("old"))
+if (!background.FindContaining<List<int>>("new").SequenceEqual([1]) || background.AnyContaining("old"))
 {
     throw new InvalidOperationException("Pending edits were not visible.");
 }
 
 await background.CompactAsync().WaitAsync(TimeSpan.FromSeconds(30));
 if (background.LastBackgroundCompactionError is not null || background.PendingMutationCount != 0
-    || !background.FindContaining("value").SequenceEqual([1]) || background.AnyContaining("second"))
+    || !background.FindContaining<List<int>>("value").SequenceEqual([1]) || background.AnyContaining("second"))
 {
     throw new InvalidOperationException("Background compaction failed.");
 }
@@ -239,7 +244,7 @@ foreach (var mode in new[] { RadixIndexMutationMode.Direct, RadixIndexMutationMo
     }
 
     if (shared.PendingRemovalCount != 0 ||
-        !shared.FindExact("münchen").Order().SequenceEqual(Enumerable.Range(0, 128).Select(i => i * 2 + 1)))
+        !shared.FindExact<List<int>>("münchen").Order().SequenceEqual(Enumerable.Range(0, 128).Select(i => i * 2 + 1)))
     {
         throw new InvalidOperationException("Unexpected shared-key survivors.");
     }

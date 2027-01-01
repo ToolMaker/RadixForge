@@ -1,1 +1,19 @@
 #nullable enable
+*REMOVED*RadixForge.AdaptiveGramIndex<TItem>.FindContaining(string! substring, int maxResults = 2147483647, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<TItem>!
+*REMOVED*RadixForge.RadixIndex<TKey, TItem>.FindByPrefix(TKey key, int encodedPrefixLength) -> System.Collections.Generic.IReadOnlyList<TItem>!
+*REMOVED*RadixForge.RadixIndex<TKey, TItem>.FindByPrefix(TKey prefix) -> System.Collections.Generic.IReadOnlyList<TItem>!
+*REMOVED*RadixForge.RadixIndex<TKey, TItem>.FindExact(TKey key) -> System.Collections.Generic.IReadOnlyList<TItem>!
+*REMOVED*RadixForge.RadixIndex<TKey, TItem>.FindInRange(RadixForge.RadixKeyRange<TKey> range) -> System.Collections.Generic.IReadOnlyList<TItem>!
+RadixForge.AdaptiveGramIndex<TItem>.FindContaining<TCollection>(string! substring) -> TCollection!
+RadixForge.AdaptiveGramIndex<TItem>.FindContaining<TCollection>(string! substring, System.Func<int, TCollection!>! collectionFactory, int maxResults = 2147483647, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> TCollection!
+RadixForge.AdaptiveGramIndex<TItem>.FindContaining<TCollection>(string! substring, System.Threading.CancellationToken cancellationToken) -> TCollection!
+RadixForge.AdaptiveGramIndex<TItem>.FindContaining<TCollection>(string! substring, int maxResults) -> TCollection!
+RadixForge.AdaptiveGramIndex<TItem>.FindContaining<TCollection>(string! substring, int maxResults, System.Threading.CancellationToken cancellationToken) -> TCollection!
+RadixForge.RadixIndex<TKey, TItem>.FindByPrefix<TCollection>(TKey key, int encodedPrefixLength) -> TCollection!
+RadixForge.RadixIndex<TKey, TItem>.FindByPrefix<TCollection>(TKey key, int encodedPrefixLength, System.Func<int, TCollection!>! collectionFactory) -> TCollection!
+RadixForge.RadixIndex<TKey, TItem>.FindByPrefix<TCollection>(TKey prefix) -> TCollection!
+RadixForge.RadixIndex<TKey, TItem>.FindByPrefix<TCollection>(TKey prefix, System.Func<int, TCollection!>! collectionFactory) -> TCollection!
+RadixForge.RadixIndex<TKey, TItem>.FindExact<TCollection>(TKey key) -> TCollection!
+RadixForge.RadixIndex<TKey, TItem>.FindExact<TCollection>(TKey key, System.Func<int, TCollection!>! collectionFactory) -> TCollection!
+RadixForge.RadixIndex<TKey, TItem>.FindInRange<TCollection>(RadixForge.RadixKeyRange<TKey> range) -> TCollection!
+RadixForge.RadixIndex<TKey, TItem>.FindInRange<TCollection>(RadixForge.RadixKeyRange<TKey> range, System.Func<int, TCollection!>! collectionFactory) -> TCollection!

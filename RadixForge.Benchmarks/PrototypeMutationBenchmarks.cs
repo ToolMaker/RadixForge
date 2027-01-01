@@ -84,7 +84,7 @@ public class PrototypeMutationBenchmarks
         => _radixForge?.Dispose();
 
     internal void ValidateRadixReplacement()
-        => ValidateReplacement(key => _radixForge!.FindExact(key).SingleOrDefault());
+        => ValidateReplacement(key => _radixForge!.FindExact<List<int>>(key).SingleOrDefault());
 
     internal void ValidateKTrieReplacement()
         => ValidateReplacement(key => _kTrie.TryGetValue(key, out var value) ? value : 0);

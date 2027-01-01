@@ -39,7 +39,7 @@ documents.Add(new TenantDocumentKey(7, 100), first);
 documents.Add(new TenantDocumentKey(7, 101), second);
 documents.Add(new TenantDocumentKey(8, 100), third);
 
-IReadOnlyList<Document> tenantSeven = documents.FindByPrefix(
+IReadOnlyList<Document> tenantSeven = documents.FindByPrefix<List<Document>>(
     new TenantDocumentKey(7, 0),
     encodedPrefixLength: sizeof(uint));
 ```

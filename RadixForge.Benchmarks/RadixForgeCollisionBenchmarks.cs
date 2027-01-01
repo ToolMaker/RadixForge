@@ -36,7 +36,7 @@ public class RadixForgeCollisionQueryBenchmarks
 
     [Benchmark]
     public int ExactWith5000ReverseOrderedTombstones()
-        => _index.FindExact("active").Count;
+        => _index.FindExact<List<string>>("active").Count;
 }
 
 [MemoryDiagnoser]

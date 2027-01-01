@@ -16,8 +16,8 @@ ids.Add(0, zeroOrder);
 ids.Add(42, fortyTwo);
 ids.Add(int.MaxValue, maximumOrder);
 
-Order exact = ids.FindExact(42).Single();
-IReadOnlyList<Order> ordered = ids.FindByPrefix(0, encodedPrefixLength: 0);
+Order exact = ids.FindExact<List<Order>>(42).Single();
+IReadOnlyList<Order> ordered = ids.FindByPrefix<List<Order>>(0, encodedPrefixLength: 0);
 ```
 
 Signed codecs flip the sign bit and encode the most-significant byte first.
@@ -46,7 +46,7 @@ using var packets = new RadixIndex<byte[], Packet>(RadixKeyCodecs.ByteArray);
 packets.Add([0x01, 0x10, 0xFF], packetA);
 packets.Add([0x01, 0x20, 0xAA], packetB);
 
-IReadOnlyList<Packet> group = packets.FindByPrefix([0x01]);
+IReadOnlyList<Packet> group = packets.FindByPrefix<List<Packet>>([0x01]);
 ```
 
 The index owns the encoded key bytes produced during `Add`; mutating a caller's
@@ -65,7 +65,7 @@ writing the tenant as the first four bytes lets this query return one tenant's
 documents:
 
 ```csharp
-IReadOnlyList<Document> tenantDocuments = documents.FindByPrefix(
+IReadOnlyList<Document> tenantDocuments = documents.FindByPrefix<List<Document>>(
     new TenantDocumentKey(tenantId, 0),
     encodedPrefixLength: sizeof(uint));
 ```
